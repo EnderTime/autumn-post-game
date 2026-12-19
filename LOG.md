@@ -11,3 +11,21 @@
 - 检查了环境：`git 2.56.1`、`Godot 4.8.stable`（MCP 已连上）、`Blender 5.3.1`（命令行可用，MCP 插件未连接，打算直接用 headless Blender Python 批量建模导出 `.glb`）。
 - Blender 自带 Python 3.13.13 + `numpy 2.3.4`（没有 `PIL`），不过手写 `zlib/struct` 写 PNG、`wave` 写 WAV 完全零依赖，反而很干净可控。
 - 初始化 git 仓库，并建立 `.gitignore` 与 `AGENT.md`。
+
+### 22:06 | 调研免费开放素材网站并完善 RESOURCES.md
+- 检索核实了适合本项目风格的免费 CC0 / 开源资源站：Kenney、Quaternius、KayKit、Poly Pizza、Lospec、Poly Haven、ambientCG、OpenGameArt、Freesound、itch.io、Incompetech 以及开源中文像素字体（Fusion Pixel Font、Cubic 11、Zpix）。
+- 将这些站点及许可注意点整理进 `RESOURCES.md` 第三章，并区分了 CC0 与 CC-BY / 商业限制条款。
+- 本 Demo 仍坚持「尽量自制」原则：贴图、3D 模型与音乐音效全部用脚本在本地程序化手绘/合成，确保风格高度统一且零版权风险。
+
+### 22:07 | 设计世界布局与核心循环
+- 确定游戏名：《秋风邮路》（Autumn Post）。
+- 采用《A Short Hike》招牌的「低分辨率 3D 像素视口（640×360 Nearest 放大）+ 原生 1280×720 清晰简体中文 UI」双层渲染方案，既保留温馨颗粒像素味，又让中文信件清晰易读。
+- 规划 Compact 160m × 160m 秋日山谷地图：红叶镇（邮局/熊馆长、面包房/兔婶婶）→ 过木桥小溪 → 金穗谷（柴犬阿木送报+找草帽、松鼠奶奶送家书+板栗+读信+收下回信）→ 雾松林（红狐猎户阿松送明信片+读信+收下回信）→ 暮色返程回镇寄信结单。
+- 下一步：编写 `tools/terrain_math.py`（Blender/Godot 共享地形高度定义）与 `tools/generate_textures.py`（手绘风像素贴图生成器）。
+
+### 22:09 | 生成手绘风像素贴图与秋日背景音乐/音效
+- 完成 `tools/terrain_math.py`，统一采用 Godot `(gx, gz)` 世界坐标定义起伏地形、小溪河床、三段闭合环路土路与两座木桥桥面，避免 Blender/Godot 坐标镜像错位。
+- 完成 `tools/generate_textures.py`（纯 stdlib `zlib/struct` + `numpy`），一次生成 17 张 32~512px 手绘像素风贴图，包括整张 `terrain_autumn.png`。预览确认道路、小溪、红叶碎点与屋顶瓦片效果很温馨！
+- 完成 `tools/generate_audio.py`，合成了 16 小节 F 大调木吉他+卡林巴秋日主题循环 BGM、微风环境音、自行车铃、送信和弦、翻信纸与 6 种动物角色短音。
+- 顺手修复了 `make_paper_rustle` 中浮点边界负值导致 `** 1.4` 产生 `NaN` 的警告，重新生成全部音频。
+- 已将上述 30 个自制资源补录进 `RESOURCES.md`，准备提交并开始 Blender 5.3 批量低模建模。
