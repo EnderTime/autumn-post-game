@@ -1,0 +1,22 @@
+# Godot 4+ specific ignores
+.godot/
+.nomedia
+
+# Blender backup files
+*.blend1
+*.blend2
+*.blend@
+
+# Exported builds
+builds/
+export/
+
+# OS files
+Thumbs.db
+.DS_Store
+desktop.ini
+
+# Temporary/scratch files
+tmp/
+__pycache__/
+*.pyc
