@@ -29,3 +29,9 @@
 - 完成 `tools/generate_audio.py`，合成了 16 小节 F 大调木吉他+卡林巴秋日主题循环 BGM、微风环境音、自行车铃、送信和弦、翻信纸与 6 种动物角色短音。
 - 顺手修复了 `make_paper_rustle` 中浮点边界负值导致 `** 1.4` 产生 `NaN` 的警告，重新生成全部音频。
 - 已将上述 30 个自制资源补录进 `RESOURCES.md`，准备提交并开始 Blender 5.3 批量低模建模。
+
+### 22:12 | 完成 Blender 5.3 全套 28 个低模资产建模并目视打磨
+- 编写 `blender/b_helpers.py` 与 `blender/build_all_assets.py`，批量建模并导出 28 个 `.glb`：山谷地形、黑猫骑复古红自行车（拆分车轮/车把/脚踏/围巾/猫尾节点供 Godot 程序动画）、5 位 Q 版动物 NPC、5 座温馨建筑、拱形木桥、4 种秋日树木与 10 种生活道具。
+- 生成全角色预览图 `blender/preview_cast.png` 后发现三处小瑕疵并当场修复：黑猫尾巴贴合躯干、柴犬背带裤抬高并补上肩带、红狐提灯补上木质灯顶与底座。再次渲染确认全员造型圆润可爱！
+- 同步建立 Godot `project.godot`、`scripts/world/terrain_height.gd`（与 `terrain_math.py` 严格一致）及两个自定义着色器 `autumn_water.gdshader`、`sky_gradient.gdshader`。
+- 下一步：在 Godot 4.8 中编写全局状态/音频管理器、黑猫骑行控制器与秋日世界搭建脚本。

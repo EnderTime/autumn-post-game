@@ -33,7 +33,15 @@
 | `scarf_red.png` | 32×32 | 黑猫邮差针织红金条纹围巾 |
 
 ### 1.2 3D 低模资产（Blender 5.3 建模并导出，`assets/models/`）
-*待生成后逐项补全记录。*
+
+均由 `blender/build_all_assets.py` + `blender/b_helpers.py` 生成（源工程保存于 `blender/autumn_post_assets.blend`，全角色预览图 `blender/preview_cast.png`，自制）：
+
+- **地形与桥**：`terrain.glb`（112×112 秋日山谷网格，UV 映射 `terrain_autumn.png`）、`bridge_wood.glb`（拱形双护栏木桥）
+- **主角与动物角色**（Q 版常见动物，全部面向 Godot `-Z`）：
+  - `cat_cyclist.glb`（黑猫邮差 + 复古红自行车 + 前编织篮信件 + 后货架报纸卷，拆出 `WheelFront`/`WheelRear`/`Handlebar`/`Crank`/`RiderBody`/`ScarfTail`/`CatTail` 用于程序动画）
+  - `npc_bear.glb`（棕熊邮局馆长）、`npc_rabbit.glb`（白兔面包房婶婶）、`npc_dog.glb`（柴犬阿木·背带裤与早报）、`npc_squirrel.glb`（松鼠奶奶·圆框眼镜与披肩）、`npc_fox.glb`（红狐猎户阿松·斗篷与提灯）
+- **建筑**（5 座）：`post_office.glb`（红叶镇邮局）、`bakery.glb`（条纹遮阳棚面包房）、`cottage_honey.glb`（金穗谷蜂蜜瓦小屋）、`cottage_slate.glb`（金穗谷青瓦小屋）、`cabin_hunter.glb`（雾松林猎户原木小屋带柴堆）
+- **植被与道具**（14 件）：`tree_maple_red.glb`、`tree_maple_orange.glb`、`tree_ginkgo.glb`、`tree_pine.glb`、`bush_autumn.glb`、`rock_a.glb`、`rock_b.glb`、`pumpkin.glb`、`mailbox_red.glb`、`signpost.glb`、`lantern_post.glb`、`bench_wood.glb`、`fence_wood.glb`、`straw_hat.glb`（阿木丢失的草帽）、`mushroom_cluster.glb`
 
 ### 1.3 音乐与音效（Python/NumPy 程序合成，`assets/audio/`）
 
@@ -56,7 +64,10 @@
 | `sfx_talk_fox.wav` | 语音嘟声 | 红狐猎户阿松沉稳柔和短音 |
 
 ### 1.4 着色器（Godot 4.8 Shader，`shaders/`）
-*待编写后逐项补全记录。*
+
+均由本项目自制：
+- `autumn_water.gdshader`：像素格化流动秋日小溪水面（带闪烁高光）
+- `sky_gradient.gdshader`：三段渐变天空盒与柔和太阳光晕（随早/午/晚动态插值）
 
 ---
 
