@@ -1,0 +1,8 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://assets/models/tree_pine.glb" id="1_m7oml"]
+
+[node name="TreePine" type="Node3D" unique_id=1895132359]
+metadata/col_radius = 0.55
+
+[node name="Model" type="Node3D" parent="." unique_id=960039636 instance=ExtResource("1_m7oml")]

@@ -1,0 +1,50 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/player/cat_cyclist.gd" id="1_kyjgp"]
+[ext_resource type="PackedScene" path="res://assets/models/cat_cyclist.glb" id="2_0v03y"]
+[ext_resource type="PackedScene" path="res://assets/models/cat_walker.glb" id="3_oqm05"]
+[ext_resource type="PackedScene" path="res://assets/models/parked_bike.glb" id="4_er1s6"]
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_o3mc6"]
+albedo_color = Color(0.92, 0.62, 0.28, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_uu2om"]
+material = SubResource("StandardMaterial3D_o3mc6")
+size = Vector3(0.11, 0.06, 0.11)
+
+[node name="CatCyclist" type="Node3D" unique_id=810194600]
+script = ExtResource("1_kyjgp")
+
+[node name="BikeVisual" type="Node3D" parent="." unique_id=1145903242 instance=ExtResource("2_0v03y")]
+
+[node name="WalkerVisual" type="Node3D" parent="." unique_id=278041417 instance=ExtResource("3_oqm05")]
+visible = false
+
+[node name="ParkedBike" type="Node3D" parent="." unique_id=619629891 instance=ExtResource("4_er1s6")]
+visible = false
+
+[node name="Headlight" type="OmniLight3D" parent="." unique_id=1534167404]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.95, -0.9)
+light_color = Color(1, 0.85, 0.56, 1)
+light_energy = 0.35
+omni_range = 10.5
+
+[node name="TireParticles" type="CPUParticles3D" parent="." unique_id=1073882402]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.16, 0.65)
+emitting = false
+amount = 18
+lifetime = 0.55
+mesh = SubResource("BoxMesh_uu2om")
+direction = Vector3(0, 1, 0.8)
+spread = 40.0
+gravity = Vector3(0, -3.5, 0)
+initial_velocity_min = 0.9
+initial_velocity_max = 2.1
+
+[node name="CameraPivot" type="Node3D" parent="." unique_id=1648127066]
+
+[node name="Camera3D" type="Camera3D" parent="CameraPivot" unique_id=1386869195]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 8.4)
+fov = 52.0
+near = 0.2
+far = 300.0

@@ -101,3 +101,12 @@
 - 编写 `blender/render_game_icon.py`，基于实际黑猫邮差模型（下半圆慵懒眼、邮差帽、红金围巾、装满信件的编织车筐）与暖色圆形光晕 + 秋日红枫银杏背景，渲染 `assets/icon.png`（512×512）、`assets/icon_180.png` 与 `assets/icon_144.png`。
 - 审阅初稿后将背景叶簇后移并调整构图，让暖奶油光晕完整环绕黑猫轮廓，小尺寸下也辨识度极高。
 - 将图标接入 `project.godot`（`config/icon`）与 `export_presets.cfg`（Web/PWA `144/180/512` 图标与秋日背景色），并登记至 `RESOURCES.md`。
+
+### 20:36 | 重构为全静态模块化 Godot 场景树（30 个 `.tscn`）
+- 应协作开发需求，编写 `tools/bake_scenes.gd` 将原本运行期动态搭建的世界固化为 30 个干净、可在 Godot 3D 编辑器直接打开拖拽编辑的静态场景：
+  - `scenes/characters/`：`cat_cyclist.tscn`（含 `BikeVisual`/`WalkerVisual`/`ParkedBike`/灯光/粒子/相机）与 5 个动物 NPC 子场景（内置 `Interactable`）。
+  - `scenes/buildings/`：5 座建筑子场景（内置 `ChimneySmoke`）。
+  - `scenes/props/`：16 个道具/植被子场景（木桥、带灯光路灯、带交互红邮箱与草帽、长椅、围栏、路标、南瓜、蘑菇、灌木、岩石、4 种秋树）。
+  - `scenes/ui/game_ui.tscn`、`scenes/world.tscn`（按区域分组整理）、`scenes/main.tscn`（完整双层渲染树）。
+- 重构 `world_builder.gd`、`cat_cyclist.gd`、`interactable.gd`、`main.gd` 改为直接绑定场景树中已有静态节点，零重复生成。
+- 实机截图验收 `static_dismount` / `static_bridge` / `static_fox` 画面与交互完全一致，清障审计保持 `0 blockers (201 trees checked)`！

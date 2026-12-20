@@ -1,0 +1,16 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://assets/models/npc_rabbit.glb" id="1_xp64c"]
+[ext_resource type="Script" path="res://scripts/world/interactable.gd" id="2_tknsp"]
+
+[node name="Rabbit" type="Node3D" unique_id=1210996525]
+metadata/col_radius = 0.5
+
+[node name="Model" type="Node3D" parent="." unique_id=612044899 instance=ExtResource("1_xp64c")]
+
+[node name="Interactable" type="Node3D" parent="." unique_id=1759909259]
+script = ExtResource("2_tknsp")
+interact_id = "rabbit"
+display_name = "兔婶婶"
+interact_radius = 4.2
+marker_y_offset = 2.15

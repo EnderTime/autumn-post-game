@@ -1,6 +1,36 @@
-[gd_scene load_steps=2 format=3 uid="uid://autumnpostmain01"]
+[gd_scene format=3]
 
-[ext_resource type="Script" path="res://scripts/main.gd" id="1_main"]
+[ext_resource type="Script" path="res://scripts/main.gd" id="1_o6xl0"]
+[ext_resource type="PackedScene" path="res://scenes/world.tscn" id="2_tipki"]
+[ext_resource type="Script" path="res://scripts/world/world_builder.gd" id="3_85g3d"]
+[ext_resource type="PackedScene" path="res://scenes/characters/cat_cyclist.tscn" id="4_choun"]
+[ext_resource type="Script" path="res://scripts/player/cat_cyclist.gd" id="5_ya4ey"]
+[ext_resource type="PackedScene" path="res://scenes/ui/game_ui.tscn" id="6_eb6dy"]
+[ext_resource type="Script" path="res://scripts/ui/game_ui.gd" id="7_trceg"]
 
-[node name="Main" type="Node"]
-script = ExtResource("1_main")
+[node name="Main" type="Node" unique_id=1159586727]
+script = ExtResource("1_o6xl0")
+
+[node name="SubViewportContainer" type="SubViewportContainer" parent="." unique_id=1194179683]
+texture_filter = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+stretch = true
+stretch_shrink = 2
+
+[node name="SubViewport" type="SubViewport" parent="SubViewportContainer" unique_id=1119237413]
+handle_input_locally = false
+snap_2d_transforms_to_pixel = true
+size = Vector2i(640, 360)
+render_target_update_mode = 4
+
+[node name="World" type="Node3D" parent="SubViewportContainer/SubViewport" unique_id=441312329 instance=ExtResource("2_tipki")]
+script = ExtResource("3_85g3d")
+
+[node name="CatCyclist" type="Node3D" parent="SubViewportContainer/SubViewport" unique_id=810194600 instance=ExtResource("4_choun")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.6, 33.2)
+script = ExtResource("5_ya4ey")
+
+[node name="GameUI" type="CanvasLayer" parent="." unique_id=609345942 instance=ExtResource("6_eb6dy")]
+script = ExtResource("7_trceg")

@@ -1,0 +1,8 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://assets/models/signpost.glb" id="1_pp5e3"]
+
+[node name="Signpost" type="Node3D" unique_id=749100029]
+metadata/col_radius = 0.35
+
+[node name="Model" type="Node3D" parent="." unique_id=890528449 instance=ExtResource("1_pp5e3")]

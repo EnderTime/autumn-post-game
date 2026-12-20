@@ -1,0 +1,16 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://assets/models/npc_bear.glb" id="1_1gle5"]
+[ext_resource type="Script" path="res://scripts/world/interactable.gd" id="2_xtc60"]
+
+[node name="Bear" type="Node3D" unique_id=1707044778]
+metadata/col_radius = 0.55
+
+[node name="Model" type="Node3D" parent="." unique_id=436977985 instance=ExtResource("1_1gle5")]
+
+[node name="Interactable" type="Node3D" parent="." unique_id=1413643882]
+script = ExtResource("2_xtc60")
+interact_id = "bear"
+display_name = "熊局长"
+interact_radius = 4.3
+marker_y_offset = 2.2

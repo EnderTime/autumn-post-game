@@ -1,0 +1,7 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://assets/models/bridge_wood.glb" id="1_uc2vp"]
+
+[node name="BridgeWood" type="Node3D" unique_id=2104005494]
+
+[node name="Model" type="Node3D" parent="." unique_id=689281922 instance=ExtResource("1_uc2vp")]

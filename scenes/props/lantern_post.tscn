@@ -1,0 +1,14 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://assets/models/lantern_post.glb" id="1_yufkj"]
+
+[node name="LanternPost" type="Node3D" unique_id=153920053]
+metadata/col_radius = 0.35
+
+[node name="Model" type="Node3D" parent="." unique_id=2072558550 instance=ExtResource("1_yufkj")]
+
+[node name="LampLight" type="OmniLight3D" parent="." unique_id=1549332852]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.55, 0)
+light_color = Color(1, 0.78, 0.42, 1)
+light_energy = 0.6
+omni_range = 12.0

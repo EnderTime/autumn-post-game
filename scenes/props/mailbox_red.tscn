@@ -1,0 +1,17 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://assets/models/mailbox_red.glb" id="1_soah8"]
+[ext_resource type="Script" path="res://scripts/world/interactable.gd" id="2_5m6f3"]
+
+[node name="MailboxRed" type="Node3D" unique_id=1816106826]
+metadata/col_radius = 0.45
+
+[node name="Model" type="Node3D" parent="." unique_id=144940044 instance=ExtResource("1_soah8")]
+
+[node name="Interactable" type="Node3D" parent="." unique_id=1665591248]
+script = ExtResource("2_5m6f3")
+interact_id = "mailbox"
+display_name = "红色邮箱"
+prompt_verb = "寄信"
+interact_radius = 3.8
+marker_y_offset = 2.45

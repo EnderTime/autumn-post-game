@@ -1,0 +1,32 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://assets/models/bakery.glb" id="1_dtgkt"]
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_8k87q"]
+transparency = 1
+albedo_color = Color(0.95, 0.92, 0.88, 0.65)
+
+[sub_resource type="SphereMesh" id="SphereMesh_d7hmf"]
+material = SubResource("StandardMaterial3D_8k87q")
+radius = 0.28
+height = 0.56
+radial_segments = 6
+rings = 4
+
+[node name="Bakery" type="Node3D" unique_id=1856690084]
+metadata/col_radius = 3.1
+
+[node name="Model" type="Node3D" parent="." unique_id=267454915 instance=ExtResource("1_dtgkt")]
+
+[node name="ChimneySmoke" type="CPUParticles3D" parent="." unique_id=725242936]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 6.6, 0)
+amount = 14
+lifetime = 3.6
+mesh = SubResource("SphereMesh_d7hmf")
+direction = Vector3(0.35, 1, -0.25)
+spread = 16.0
+gravity = Vector3(0.18, 0.15, 0)
+initial_velocity_min = 0.75
+initial_velocity_max = 1.25
+scale_amount_min = 0.65
+scale_amount_max = 1.65

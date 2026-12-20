@@ -1,0 +1,7 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://assets/models/mushroom_cluster.glb" id="1_xa6f8"]
+
+[node name="MushroomCluster" type="Node3D" unique_id=2042680874]
+
+[node name="Model" type="Node3D" parent="." unique_id=659260220 instance=ExtResource("1_xa6f8")]

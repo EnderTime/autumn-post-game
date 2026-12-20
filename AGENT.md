@@ -36,7 +36,13 @@ hike-3d-game/
 │   ├── textures/          # 手绘像素风 PNG 贴图（Nearest 采样）
 │   └── audio/             # 自制程序合成 BGM 与 SFX（.wav）
 ├── shaders/               # 自定义着色器（水波、像素轮廓/树叶飘动、天空渐变等）
-├── scenes/                # Godot 场景（主游戏、UI、NPC、道具）
+├── scenes/                # 静态可编辑 Godot 场景树（模块化子场景便于人机协作）
+│   ├── main.tscn          # 主场景（SubViewportContainer → SubViewport → World + CatCyclist，以及 GameUI）
+│   ├── world.tscn         # 完整秋日山谷静态场景（按 Environment / TerrainAndWater / MapleTown / GoldenValley / HillOverlook / ForestHollow / TreesAndNature / Particles 分组）
+│   ├── characters/        # cat_cyclist.tscn 及 5 位动物 NPC 子场景
+│   ├── buildings/         # 5 座建筑子场景（含烟囱炊烟）
+│   ├── props/             # 木桥、路灯（含灯光）、邮箱/草帽（含 Interactable）、长椅、树木等 16 个道具子场景
+│   └── ui/                # game_ui.tscn
 └── scripts/               # GDScript 游戏逻辑
     ├── autoload/          # 全局管理（任务状态、音频、对话与时间光照）
     ├── player/            # 黑猫骑行控制器、相机跟随、动画反馈

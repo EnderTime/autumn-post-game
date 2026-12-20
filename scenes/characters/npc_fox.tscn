@@ -1,0 +1,15 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://assets/models/npc_fox.glb" id="1_fc3ta"]
+[ext_resource type="Script" path="res://scripts/world/interactable.gd" id="2_fn0w3"]
+
+[node name="Fox" type="Node3D" unique_id=292646586]
+metadata/col_radius = 0.55
+
+[node name="Model" type="Node3D" parent="." unique_id=1084130497 instance=ExtResource("1_fc3ta")]
+
+[node name="Interactable" type="Node3D" parent="." unique_id=25094251]
+script = ExtResource("2_fn0w3")
+interact_id = "fox"
+display_name = "猎户阿松"
+interact_radius = 4.3

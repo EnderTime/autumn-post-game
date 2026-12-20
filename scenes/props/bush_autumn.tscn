@@ -1,0 +1,7 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://assets/models/bush_autumn.glb" id="1_gxd14"]
+
+[node name="BushAutumn" type="Node3D" unique_id=486611144]
+
+[node name="Model" type="Node3D" parent="." unique_id=203204427 instance=ExtResource("1_gxd14")]

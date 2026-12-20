@@ -1,0 +1,16 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://assets/models/straw_hat.glb" id="1_au88i"]
+[ext_resource type="Script" path="res://scripts/world/interactable.gd" id="2_put17"]
+
+[node name="StrawHat" type="Node3D" unique_id=440683013]
+
+[node name="Model" type="Node3D" parent="." unique_id=1113790922 instance=ExtResource("1_au88i")]
+
+[node name="Interactable" type="Node3D" parent="." unique_id=802807319]
+script = ExtResource("2_put17")
+interact_id = "straw_hat"
+display_name = "金黄草帽"
+prompt_verb = "拾起"
+interact_radius = 3.8
+marker_y_offset = 1.2

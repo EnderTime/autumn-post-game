@@ -1,0 +1,8 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://assets/models/rock_a.glb" id="1_1ooci"]
+
+[node name="RockA" type="Node3D" unique_id=647104489]
+metadata/col_radius = 0.55
+
+[node name="Model" type="Node3D" parent="." unique_id=779011934 instance=ExtResource("1_1ooci")]

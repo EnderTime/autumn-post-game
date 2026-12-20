@@ -75,10 +75,13 @@ var interactables: Array[Interactable] = []
 var nearest_interactable: Interactable = null
 
 func _ready() -> void:
-	# 1. Mounted cyclist visual
-	var bike_scene: PackedScene = load("res://assets/models/cat_cyclist.glb")
-	bike_visual = bike_scene.instantiate()
-	add_child(bike_visual)
+	# Bind to static scene children from res://scenes/characters/cat_cyclist.tscn if present!
+	bike_visual = get_node_or_null("BikeVisual") as Node3D
+	if bike_visual == null:
+		var bike_scene: PackedScene = load("res://assets/models/cat_cyclist.glb")
+		bike_visual = bike_scene.instantiate()
+		bike_visual.name = "BikeVisual"
+		add_child(bike_visual)
 	_enforce_nearest_textures(bike_visual)
 
 	wheel_front = _find_node_recursive(bike_visual, "WheelFront")
@@ -89,11 +92,13 @@ func _ready() -> void:
 	scarf_tail = _find_node_recursive(bike_visual, "ScarfTail")
 	cat_tail = _find_node_recursive(bike_visual, "CatTail")
 
-	# 2. Walking cat visual (hidden while riding)
-	var walk_scene: PackedScene = load("res://assets/models/cat_walker.glb")
-	walker_visual = walk_scene.instantiate()
-	walker_visual.visible = false
-	add_child(walker_visual)
+	walker_visual = get_node_or_null("WalkerVisual") as Node3D
+	if walker_visual == null:
+		var walk_scene: PackedScene = load("res://assets/models/cat_walker.glb")
+		walker_visual = walk_scene.instantiate()
+		walker_visual.name = "WalkerVisual"
+		walker_visual.visible = false
+		add_child(walker_visual)
 	_enforce_nearest_textures(walker_visual)
 
 	w_leg_l = _find_node_recursive(walker_visual, "LegL")
@@ -103,55 +108,76 @@ func _ready() -> void:
 	w_scarf = _find_node_recursive(walker_visual, "ScarfTail")
 	w_tail = _find_node_recursive(walker_visual, "CatTail")
 
-	# 3. Parked red bicycle node (lives in world space when dismounted!)
-	var pbike_scene: PackedScene = load("res://assets/models/parked_bike.glb")
-	parked_bike_node = pbike_scene.instantiate()
-	parked_bike_node.top_level = true
-	parked_bike_node.visible = false
-	add_child(parked_bike_node)
+	parked_bike_node = get_node_or_null("ParkedBike") as Node3D
+	if parked_bike_node == null:
+		var pbike_scene: PackedScene = load("res://assets/models/parked_bike.glb")
+		parked_bike_node = pbike_scene.instantiate()
+		parked_bike_node.name = "ParkedBike"
+		parked_bike_node.top_level = true
+		parked_bike_node.visible = false
+		add_child(parked_bike_node)
+	else:
+		parked_bike_node.top_level = true
 	_enforce_nearest_textures(parked_bike_node)
 
-	parked_bike_inter = Interactable.new()
-	parked_bike_inter.position = Vector3.ZERO
-	parked_bike_node.add_child(parked_bike_inter)
-	parked_bike_inter.setup("bike", "红单车", "骑上", 3.4, 1.75)
+	parked_bike_inter = parked_bike_node.get_node_or_null("Interactable") as Interactable
+	if parked_bike_inter == null:
+		parked_bike_inter = Interactable.new()
+		parked_bike_inter.name = "Interactable"
+		parked_bike_inter.position = Vector3.ZERO
+		parked_bike_node.add_child(parked_bike_inter)
+		parked_bike_inter.setup("bike", "红单车", "骑上", 3.4, 1.75)
 	parked_bike_inter.active_callback = func(): mount_bike()
 
-	headlight_light = OmniLight3D.new()
-	headlight_light.position = Vector3(0.0, 0.95, -0.9)
-	headlight_light.light_color = Color(1.0, 0.85, 0.56)
-	headlight_light.light_energy = 0.35
-	headlight_light.omni_range = 10.5
-	add_child(headlight_light)
+	headlight_light = get_node_or_null("Headlight") as OmniLight3D
+	if headlight_light == null:
+		headlight_light = OmniLight3D.new()
+		headlight_light.name = "Headlight"
+		headlight_light.position = Vector3(0.0, 0.95, -0.9)
+		headlight_light.light_color = Color(1.0, 0.85, 0.56)
+		headlight_light.light_energy = 0.35
+		headlight_light.omni_range = 10.5
+		add_child(headlight_light)
 
-	tire_particles = CPUParticles3D.new()
-	tire_particles.position = Vector3(0.0, 0.16, 0.65)
-	tire_particles.emitting = false
-	tire_particles.amount = 18
-	tire_particles.lifetime = 0.55
-	tire_particles.direction = Vector3(0.0, 1.0, 0.8)
-	tire_particles.spread = 40.0
-	tire_particles.initial_velocity_min = 0.9
-	tire_particles.initial_velocity_max = 2.1
-	tire_particles.gravity = Vector3(0.0, -3.5, 0.0)
-	var pm := BoxMesh.new()
-	pm.size = Vector3(0.11, 0.06, 0.11)
-	var pmat := StandardMaterial3D.new()
-	pmat.albedo_color = Color(0.92, 0.62, 0.28)
-	pmat.roughness = 1.0
-	pm.material = pmat
-	tire_particles.mesh = pm
-	add_child(tire_particles)
+	tire_particles = get_node_or_null("TireParticles") as CPUParticles3D
+	if tire_particles == null:
+		tire_particles = CPUParticles3D.new()
+		tire_particles.name = "TireParticles"
+		tire_particles.position = Vector3(0.0, 0.16, 0.65)
+		tire_particles.emitting = false
+		tire_particles.amount = 18
+		tire_particles.lifetime = 0.55
+		tire_particles.direction = Vector3(0.0, 1.0, 0.8)
+		tire_particles.spread = 40.0
+		tire_particles.initial_velocity_min = 0.9
+		tire_particles.initial_velocity_max = 2.1
+		tire_particles.gravity = Vector3(0.0, -3.5, 0.0)
+		var pm := BoxMesh.new()
+		pm.size = Vector3(0.11, 0.06, 0.11)
+		var pmat := StandardMaterial3D.new()
+		pmat.albedo_color = Color(0.92, 0.62, 0.28)
+		pmat.roughness = 1.0
+		pm.material = pmat
+		tire_particles.mesh = pm
+		add_child(tire_particles)
 
-	cam_pivot = Node3D.new()
-	cam_pivot.top_level = true
-	add_child(cam_pivot)
+	cam_pivot = get_node_or_null("CameraPivot") as Node3D
+	if cam_pivot == null:
+		cam_pivot = Node3D.new()
+		cam_pivot.name = "CameraPivot"
+		cam_pivot.top_level = true
+		add_child(cam_pivot)
+	else:
+		cam_pivot.top_level = true
 
-	cam = Camera3D.new()
-	cam.fov = 52.0
-	cam.near = 0.2
-	cam.far = 300.0
-	cam_pivot.add_child(cam)
+	cam = cam_pivot.get_node_or_null("Camera3D") as Camera3D
+	if cam == null:
+		cam = Camera3D.new()
+		cam.name = "Camera3D"
+		cam.fov = 52.0
+		cam.near = 0.2
+		cam.far = 300.0
+		cam_pivot.add_child(cam)
 
 	reset_spawn()
 

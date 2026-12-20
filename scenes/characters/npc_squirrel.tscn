@@ -1,0 +1,16 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://assets/models/npc_squirrel.glb" id="1_cs25s"]
+[ext_resource type="Script" path="res://scripts/world/interactable.gd" id="2_ukgr5"]
+
+[node name="Squirrel" type="Node3D" unique_id=660220438]
+metadata/col_radius = 0.5
+
+[node name="Model" type="Node3D" parent="." unique_id=1810329712 instance=ExtResource("1_cs25s")]
+
+[node name="Interactable" type="Node3D" parent="." unique_id=902644844]
+script = ExtResource("2_ukgr5")
+interact_id = "squirrel"
+display_name = "松鼠奶奶"
+interact_radius = 4.3
+marker_y_offset = 1.85

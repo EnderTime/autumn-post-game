@@ -1,0 +1,8 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://assets/models/bench_wood.glb" id="1_idmot"]
+
+[node name="BenchWood" type="Node3D" unique_id=2128522518]
+metadata/col_radius = 0.85
+
+[node name="Model" type="Node3D" parent="." unique_id=819790806 instance=ExtResource("1_idmot")]

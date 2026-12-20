@@ -39,29 +39,16 @@ const TP_SPOTS := {
 }
 
 func _ready() -> void:
-	viewport_container = SubViewportContainer.new()
-	viewport_container.set_anchors_preset(Control.PRESET_FULL_RECT)
-	viewport_container.stretch = true
-	viewport_container.stretch_shrink = 2
-	viewport_container.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	add_child(viewport_container)
+	# Bind to the static editable scene hierarchy in res://scenes/main.tscn!
+	viewport_container = get_node_or_null("SubViewportContainer") as SubViewportContainer
+	sub_viewport = get_node_or_null("SubViewportContainer/SubViewport") as SubViewport
+	world_builder = get_node_or_null("SubViewportContainer/SubViewport/World") as WorldBuilder
+	player = get_node_or_null("SubViewportContainer/SubViewport/CatCyclist") as CatCyclist
+	ui = get_node_or_null("GameUI") as GameUI
 
-	sub_viewport = SubViewport.new()
-	sub_viewport.handle_input_locally = false
-	sub_viewport.snap_2d_transforms_to_pixel = true
-	sub_viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
-	viewport_container.add_child(sub_viewport)
-
-	world_builder = WorldBuilder.new()
-	sub_viewport.add_child(world_builder)
-
-	player = CatCyclist.new()
-	sub_viewport.add_child(player)
 	player.colliders = world_builder.colliders
 	player.interactables = world_builder.interactables
 
-	ui = GameUI.new()
-	add_child(ui)
 	ui.bind_world(player, world_builder, sub_viewport)
 	ui.start_game_clicked.connect(_on_start_game)
 	ui.restart_game_clicked.connect(_on_restart_game)

@@ -5,6 +5,7 @@ extends Node3D
 @export var display_name: String = ""
 @export var prompt_verb: String = "交谈"
 @export var interact_radius: float = 3.6
+@export var marker_y_offset: float = 2.05
 @export var bob_height: float = 0.08
 @export var bob_speed: float = 2.4
 
@@ -14,15 +15,29 @@ var base_y: float = 0.0
 var _t: float = 0.0
 var active_callback: Callable
 
+func _ready() -> void:
+	if marker_label == null:
+		ensure_marker_label()
+
 func setup(p_id: String, p_name: String, p_verb: String, p_radius: float = 3.6, p_y_offset: float = 1.95) -> void:
 	interact_id = p_id
 	display_name = p_name
 	prompt_verb = p_verb
 	interact_radius = p_radius
+	marker_y_offset = p_y_offset
 	base_y = global_position.y
+	ensure_marker_label()
 
+func ensure_marker_label() -> void:
+	if marker_label != null:
+		return
+	var existing := get_node_or_null("MarkerLabel") as Label3D
+	if existing != null:
+		marker_label = existing
+		return
 	marker_label = Label3D.new()
-	marker_label.position = Vector3(0.0, p_y_offset, 0.0)
+	marker_label.name = "MarkerLabel"
+	marker_label.position = Vector3(0.0, marker_y_offset, 0.0)
 	marker_label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	marker_label.pixel_size = 0.015
 	marker_label.font_size = 56
