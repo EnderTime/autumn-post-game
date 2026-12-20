@@ -1,6 +1,7 @@
 # Godot 4+ specific ignores
 .godot/
 .nomedia
+*.import
 
 # Blender backup files
 *.blend1
@@ -26,3 +27,9 @@ LOCAL_ENV.md
 *.local.md
 .env
 .env.*
+
+# IDE & logs
+.vscode/
+.idea/
+*.log
+*.tmp
