@@ -38,8 +38,10 @@
 
 - **地形与桥**：`terrain.glb`（112×112 秋日山谷网格，UV 映射 `terrain_autumn.png`）、`bridge_wood.glb`（拱形双护栏木桥）
 - **主角与动物角色**（Q 版常见动物，全部面向 Godot `-Z`）：
-  - `cat_cyclist.glb`（黑猫邮差 + 复古红自行车 + 前编织篮信件 + 后货架报纸卷，拆出 `WheelFront`/`WheelRear`/`Handlebar`/`Crank`/`RiderBody`/`ScarfTail`/`CatTail` 用于程序动画）
-  - `npc_bear.glb`（棕熊邮局馆长）、`npc_rabbit.glb`（白兔面包房婶婶）、`npc_dog.glb`（柴犬阿木·背带裤与早报）、`npc_squirrel.glb`（松鼠奶奶·圆框眼镜与披肩）、`npc_fox.glb`（红狐猎户阿松·斗篷与提灯）
+  - `cat_cyclist.glb`（黑猫邮差·下半圆慵懒眼神 + 复古红自行车 + 前编织篮信件 + 后货架报纸卷，拆出 `WheelFront`/`WheelRear`/`Handlebar`/`Crank`/`RiderBody`/`ScarfTail`/`CatTail` 用于程序动画）
+  - `cat_walker.glb`（下车步行形态黑猫邮差，含摆动四肢、围巾与猫尾节点，由 `blender/build_cat_walker.py` 导出）
+  - `parked_bike.glb`（带脚撑倾斜停放的空车红色复古自行车，由 `blender/build_cat_walker.py` 导出）
+  - `npc_bear.glb`（棕熊邮局局长）、`npc_rabbit.glb`（白兔面包房婶婶）、`npc_dog.glb`（柴犬阿木·背带裤与早报）、`npc_squirrel.glb`（松鼠奶奶·圆框眼镜与披肩）、`npc_fox.glb`（红狐猎户阿松·斗篷与提灯）
 - **建筑**（5 座）：`post_office.glb`（红叶镇邮局）、`bakery.glb`（条纹遮阳棚面包房）、`cottage_honey.glb`（金穗谷蜂蜜瓦小屋）、`cottage_slate.glb`（金穗谷青瓦小屋）、`cabin_hunter.glb`（雾松林猎户原木小屋带柴堆）
 - **植被与道具**（14 件）：`tree_maple_red.glb`、`tree_maple_orange.glb`、`tree_ginkgo.glb`、`tree_pine.glb`、`bush_autumn.glb`、`rock_a.glb`、`rock_b.glb`、`pumpkin.glb`、`mailbox_red.glb`、`signpost.glb`、`lantern_post.glb`、`bench_wood.glb`、`fence_wood.glb`、`straw_hat.glb`（阿木丢失的草帽）、`mushroom_cluster.glb`
 

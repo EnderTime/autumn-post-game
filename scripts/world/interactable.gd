@@ -46,6 +46,8 @@ func _get_marker_y() -> float:
 		return 1.25
 	elif interact_id == "mailbox":
 		return 2.45
+	elif interact_id == "bike":
+		return 1.75
 	return 2.05
 
 func _get_status_badge() -> String:
@@ -75,6 +77,8 @@ func _get_status_badge() -> String:
 		"mailbox":
 			if GameState.got_squirrel_reply and GameState.got_fox_reply and not GameState.mailbox_posted:
 				return "✉"
+		"bike":
+			return "◈"
 	return ""
 
 func trigger() -> void:
@@ -93,3 +97,6 @@ func trigger() -> void:
 			GameState.interact_straw_hat()
 		"mailbox":
 			GameState.interact_mailbox()
+		"bike":
+			if active_callback.is_valid():
+				active_callback.call()

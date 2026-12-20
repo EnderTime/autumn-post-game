@@ -1,7 +1,10 @@
 class_name BubbleLayer
 extends Control
 
-## Projects active speech bubbles (NPC reaction kaomoji & player chat) into crisp screen space!
+## Projects active speech bubbles (NPC reaction kaomoji & player chat) into crisp screen space,
+## AND makes nearby NPC / item / parked-bike bubbles directly CLICKABLE to trigger interaction!
+
+signal interactable_clicked(inter: Interactable)
 
 var player: CatCyclist
 var world_builder: WorldBuilder
@@ -10,6 +13,8 @@ var ui_font: Font
 
 # Active bubbles: target_id -> {text, age, duration}
 var bubbles: Dictionary = {}
+# Clickable screen-space hit zones rebuilt each draw frame
+var _hit_zones: Array[Dictionary] = [] # {rect: Rect2, inter: Interactable}
 
 const C_PAPER := Color(0.99, 0.96, 0.89)
 const C_INK := Color(0.24, 0.16, 0.10)
@@ -29,21 +34,43 @@ func show_bubble(target_id: String, text: String, duration: float = 2.8) -> void
 		"duration": maxf(1.2, duration),
 	}
 
-func _process(delta: float) -> void:
-	if bubbles.is_empty():
+func try_click_at(screen_pos: Vector2) -> bool:
+	if player == null or GameState.is_ui_blocking:
+		return false
+	for z in _hit_zones:
+		var r: Rect2 = z["rect"]
+		if r.has_point(screen_pos):
+			var inter: Interactable = z["inter"]
+			interactable_clicked.emit(inter)
+			return true
+	return false
+
+func _input(event: InputEvent) -> void:
+	if GameState.is_ui_blocking or player == null:
 		return
-	var expired: Array[String] = []
-	for k in bubbles.keys():
-		bubbles[k]["age"] += delta
-		if bubbles[k]["age"] >= bubbles[k]["duration"]:
-			expired.append(k)
-	for k in expired:
-		bubbles.erase(k)
+	# Direct tap on mobile OR left-click when mouse is visible (e.g. holding Alt or touch mode)
+	if event is InputEventScreenTouch and event.pressed:
+		if try_click_at((event as InputEventScreenTouch).position):
+			get_viewport().set_input_as_handled()
+	elif event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+		if Input.mouse_mode == Input.MOUSE_MODE_VISIBLE:
+			if try_click_at((event as InputEventMouseButton).position):
+				get_viewport().set_input_as_handled()
+
+func _process(delta: float) -> void:
+	if not bubbles.is_empty():
+		var expired: Array[String] = []
+		for k in bubbles.keys():
+			bubbles[k]["age"] += delta
+			if bubbles[k]["age"] >= bubbles[k]["duration"]:
+				expired.append(k)
+		for k in expired:
+			bubbles.erase(k)
 	queue_redraw()
 
 func _get_world_head_pos(target_id: String) -> Variant:
 	if target_id == "player" and player != null:
-		return player.global_position + Vector3(0.0, 2.25, 0.0)
+		return player.global_position + Vector3(0.0, 2.25 if player.bike_mode else 1.85, 0.0)
 	if world_builder != null:
 		var n := world_builder.get_npc_node(target_id)
 		if n != null:
@@ -52,6 +79,7 @@ func _get_world_head_pos(target_id: String) -> Variant:
 	return null
 
 func _draw() -> void:
+	_hit_zones.clear()
 	if player == null or player.cam == null or sub_viewport == null or ui_font == null:
 		return
 	var cam := player.cam
@@ -61,6 +89,23 @@ func _draw() -> void:
 		return
 	var scale_v := Vector2(my_size.x / vp_size.x, my_size.y / vp_size.y)
 
+	# 1. Record clickable hitboxes around nearby interactables (their body & overhead icon)
+	for inter in player.interactables:
+		if inter.interact_id == "straw_hat" and GameState.found_straw_hat:
+			continue
+		if inter.interact_id == "bike" and player.bike_mode:
+			continue
+		var d := player.global_position.distance_to(inter.global_position)
+		if d > inter.interact_radius + 1.5:
+			continue
+		var head_w := inter.global_position + Vector3(0.0, 1.35, 0.0)
+		if cam.is_position_behind(head_w):
+			continue
+		var sp := cam.unproject_position(head_w) * scale_v
+		var hit_rect := Rect2(sp - Vector2(46.0, 68.0), Vector2(92.0, 118.0))
+		_hit_zones.append({"rect": hit_rect, "inter": inter})
+
+	# 2. Draw crisp active speech bubbles (NPC reactions & player chat)
 	for k in bubbles.keys():
 		var wpos: Variant = _get_world_head_pos(k)
 		if wpos == null:
@@ -72,7 +117,6 @@ func _draw() -> void:
 		var b: Dictionary = bubbles[k]
 		var age: float = b["age"]
 		var dur: float = b["duration"]
-		# Pop-in gently, hold, then slow cozy fade-out in last 0.85s
 		var alpha := 1.0
 		var lift := 0.0
 		if age < 0.14:
@@ -106,7 +150,6 @@ func _draw() -> void:
 		sb.shadow_size = 4
 		sb.draw(get_canvas_item(), rect)
 
-		# Cute little bubble tail pointing down to head
 		var tx := clampf(sp.x, rect.position.x + 16.0, rect.end.x - 16.0)
 		var tail := PackedVector2Array([
 			Vector2(tx - 6.0, rect.end.y - 1.0),

@@ -26,8 +26,7 @@ var clock_label: Label
 var region_label: Label
 var obj_label: Label
 var compass_label: Label
-var interact_pill: PanelContainer
-var interact_label: Label
+var interact_btn: Button
 var toast_pill: PanelContainer
 var toast_label: Label
 var controls_pill: PanelContainer
@@ -35,6 +34,15 @@ var bell_pop_label: Label
 var alt_hint_pill: PanelContainer
 var gear_btn: Button
 var chat_btn: Button
+var title_foot_lbl: Label
+var dlg_next_hint_lbl: Label
+var letter_close_btn: Button
+var map_hint_lbl: Label
+var bag_tip_lbl: Label
+var pause_controls_lbl: Label
+var map_close_btn: Button
+var bag_close_btn: Button
+var _last_mobile_ui: int = -1
 
 # Chat bar
 var chat_panel: PanelContainer
@@ -134,6 +142,49 @@ func bind_world(p: CatCyclist, wb: WorldBuilder, svp: SubViewport) -> void:
 	touch_controls.player = p
 	player.bell_rung.connect(_on_bell_rung)
 	player.nearest_interactable_changed.connect(_on_nearest_changed)
+	player.mode_changed.connect(func(is_riding: bool):
+		touch_controls.set_riding_label(is_riding)
+		_refresh_platform_copy(true)
+	)
+	player.npc_interacted.connect(func(npc_id: String):
+		wb.set_npc_talk_target(npc_id, player.global_position)
+	)
+	bubble_layer.interactable_clicked.connect(func(inter: Interactable):
+		player.trigger_interact_target(inter)
+	)
+	GameState.settings_changed.connect(func(): _refresh_platform_copy(true))
+	_refresh_platform_copy(true)
+
+func is_mobile_ui() -> bool:
+	return touch_controls != null and touch_controls.should_show_touch()
+
+func _refresh_platform_copy(force: bool = false) -> void:
+	var mob := is_mobile_ui()
+	var flag := 1 if mob else 0
+	if not force and flag == _last_mobile_ui:
+		return
+	_last_mobile_ui = flag
+	if chat_btn != null:
+		chat_btn.text = "聊天" if mob else "聊天 [T]"
+	if title_foot_lbl != null:
+		title_foot_lbl.text = "左下方向键滑按 · 右侧拖屏转视角 · 点击气泡交互" if mob else "鼠标转视角 · Alt 呼出鼠标 · F 下车 · T 聊天 · Esc 设置"
+	if dlg_next_hint_lbl != null:
+		dlg_next_hint_lbl.text = "点击继续 ▸" if mob else "按 [E] / 空格 / 点击 继续 ▸"
+	if letter_close_btn != null:
+		letter_close_btn.text = "轻轻折好信纸" if mob else "轻轻折好信纸 [E]"
+	if map_hint_lbl != null:
+		map_hint_lbl.text = "红圈为当前目标" if mob else "按 [M] 关闭 · 红圈为当前目标"
+	if bag_tip_lbl != null:
+		bag_tip_lbl.text = "点击下方按钮关闭" if mob else "按 [J] / [Tab] 关闭"
+	if pause_controls_lbl != null:
+		if mob:
+			pause_controls_lbl.text = "操作说明（触控模式）：\n左下方向键支持按住滑动转向  ·  右侧滑动屏幕旋转视角\n点击角色/物品气泡交互  ·  长按「加速」触发冲刺  ·  点击「下车/上车」切换步行"
+		else:
+			pause_controls_lbl.text = "操作说明（键鼠模式）：\nWASD 骑行/行走 · Shift 加速 · 空格 车铃/小跳 · F 下车/上车\n鼠标转视角 · 长按 Alt 呼出鼠标 · E/点击气泡 交互\nT 聊天/命令 · M 地图 · J 邮袋 · Esc 暂停设置"
+	if chat_input != null:
+		chat_input.placeholder_text = "输入消息以聊天气泡显示..." if mob else "输入消息以聊天气泡显示，或输入 /help 执行调试命令..."
+	if player != null:
+		_on_nearest_changed(player.nearest_interactable)
 
 func _make_box_style(bg: Color = C_PAPER, border: Color = C_BORDER, radius: int = 12, bw: int = 3, pad: int = 14) -> StyleBoxFlat:
 	var s := StyleBoxFlat.new()
@@ -238,22 +289,22 @@ func _build_hud() -> void:
 	tr.add_child(tr_v)
 	hud_root.add_child(tr)
 
-	# Bottom-center: Interact prompt pill
-	interact_pill = PanelContainer.new()
-	interact_pill.anchor_left = 0.5
-	interact_pill.anchor_right = 0.5
-	interact_pill.anchor_top = 1.0
-	interact_pill.anchor_bottom = 1.0
-	interact_pill.offset_left = -150
-	interact_pill.offset_right = 150
-	interact_pill.offset_top = -84
-	interact_pill.offset_bottom = -38
-	interact_pill.add_theme_stylebox_override("panel", _make_box_style(C_GOLD, C_BORDER, 18, 3, 10))
-	interact_label = _lbl("[E] 与 熊局长 交谈", 18, C_INK)
-	interact_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	interact_pill.add_child(interact_label)
-	interact_pill.visible = false
-	hud_root.add_child(interact_pill)
+	# Bottom-center: Clickable Interact prompt button (cleanly lifted above bottom hint bar!)
+	interact_btn = _btn("[E] 或点击气泡 · 交谈 熊局长", C_GOLD, C_INK, 16)
+	interact_btn.anchor_left = 0.5
+	interact_btn.anchor_right = 0.5
+	interact_btn.anchor_top = 1.0
+	interact_btn.anchor_bottom = 1.0
+	interact_btn.offset_left = -165
+	interact_btn.offset_right = 165
+	interact_btn.offset_top = -114
+	interact_btn.offset_bottom = -68
+	interact_btn.pressed.connect(func():
+		if player != null:
+			player.trigger_interact_action()
+	)
+	interact_btn.visible = false
+	hud_root.add_child(interact_btn)
 
 	# Alt cursor mode indicator (shows when holding Alt)
 	alt_hint_pill = PanelContainer.new()
@@ -264,18 +315,18 @@ func _build_hud() -> void:
 	alt_hint_pill.visible = false
 	hud_root.add_child(alt_hint_pill)
 
-	# Bottom-right: Cozy key hints
+	# Bottom-right: Cozy key hints (PC only!)
 	controls_pill = PanelContainer.new()
 	controls_pill.anchor_left = 1.0
 	controls_pill.anchor_right = 1.0
 	controls_pill.anchor_top = 1.0
 	controls_pill.anchor_bottom = 1.0
-	controls_pill.offset_left = -468
+	controls_pill.offset_left = -530
 	controls_pill.offset_right = -16
 	controls_pill.offset_top = -58
 	controls_pill.offset_bottom = -14
 	controls_pill.add_theme_stylebox_override("panel", _make_box_style(Color(0.98, 0.94, 0.86, 0.84), C_BORDER, 10, 2, 8))
-	var hint := _lbl("WASD 骑行  Shift 加速  空格 车铃  Alt 鼠标  T 聊天  M 地图  Esc 设置", 12, C_INK_SOFT)
+	var hint := _lbl("WASD 骑行  Shift 加速  空格 车铃  F 下车  Alt 鼠标  T 聊天  M 地图  Esc 设置", 12, C_INK_SOFT)
 	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	controls_pill.add_child(hint)
 	hud_root.add_child(controls_pill)
@@ -344,13 +395,13 @@ func _build_title_overlay() -> void:
 		hud_root.visible = true
 		start_game_clicked.emit()
 	)
-	var foot := _lbl("鼠标转视角 · Alt 呼出鼠标 · T 聊天/命令 · Esc 设置", 12, C_INK_SOFT)
-	foot.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title_foot_lbl = _lbl("鼠标转视角 · Alt 呼出鼠标 · F 下车 · T 聊天 · Esc 设置", 12, C_INK_SOFT)
+	title_foot_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(badge)
 	v.add_child(title)
 	v.add_child(sub)
 	v.add_child(start_b)
-	v.add_child(foot)
+	v.add_child(title_foot_lbl)
 	card.add_child(v)
 
 func _build_chat_bar() -> void:
@@ -448,11 +499,11 @@ func _build_dialogue_box() -> void:
 	sp_pill.add_theme_stylebox_override("panel", _make_box_style(C_ACCENT, C_BORDER, 8, 2, 6))
 	dlg_speaker_label = _lbl("熊局长", 18, C_PAPER)
 	sp_pill.add_child(dlg_speaker_label)
-	var next_hint := _lbl("按 [E] / 空格 / 点击 继续 ▸", 14, C_INK_SOFT)
-	next_hint.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	next_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	dlg_next_hint_lbl = _lbl("按 [E] / 空格 / 点击 继续 ▸", 14, C_INK_SOFT)
+	dlg_next_hint_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	dlg_next_hint_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	top.add_child(sp_pill)
-	top.add_child(next_hint)
+	top.add_child(dlg_next_hint_lbl)
 
 	dlg_text_label = _lbl("", 19, C_INK)
 	dlg_text_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -509,15 +560,15 @@ func _build_letter_overlay() -> void:
 	letter_sender_lbl = _lbl("", 17, C_INK_SOFT)
 	letter_sender_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 
-	var close_b := _btn("轻轻折好信纸 [E]", C_ACCENT, C_PAPER, 18)
-	close_b.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	close_b.pressed.connect(_close_letter)
+	letter_close_btn = _btn("轻轻折好信纸 [E]", C_ACCENT, C_PAPER, 18)
+	letter_close_btn.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	letter_close_btn.pressed.connect(_close_letter)
 
 	v.add_child(header)
 	v.add_child(line)
 	v.add_child(letter_body_lbl)
 	v.add_child(letter_sender_lbl)
-	v.add_child(close_b)
+	v.add_child(letter_close_btn)
 	card.add_child(v)
 
 func _build_map_overlay() -> void:
@@ -548,9 +599,12 @@ func _build_map_overlay() -> void:
 	var head := HBoxContainer.new()
 	var t := _lbl("手绘秋日邮路地图", 22, C_INK)
 	t.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	var hint := _lbl("按 [M] 关闭  ·  红圈为当前目标", 14, C_INK_SOFT)
+	map_hint_lbl = _lbl("按 [M] 关闭  ·  红圈为当前目标", 14, C_INK_SOFT)
+	map_close_btn = _btn("关闭", C_ACCENT, C_PAPER, 14)
+	map_close_btn.pressed.connect(func(): _toggle_map())
 	head.add_child(t)
-	head.add_child(hint)
+	head.add_child(map_hint_lbl)
+	head.add_child(map_close_btn)
 
 	map_canvas = MapCanvas.new()
 	map_canvas.ui_font = ui_font
@@ -586,14 +640,18 @@ func _build_bag_overlay() -> void:
 	v.add_theme_constant_override("separation", 10)
 	var t := _lbl("邮袋清单", 24, C_INK)
 	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	var tip := _lbl("按 [J] / [Tab] 关闭", 14, C_INK_SOFT)
-	tip.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	bag_tip_lbl = _lbl("按 [J] / [Tab] 关闭", 14, C_INK_SOFT)
+	bag_tip_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	bag_list_vbox = VBoxContainer.new()
 	bag_list_vbox.add_theme_constant_override("separation", 8)
 	bag_list_vbox.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	bag_close_btn = _btn("关闭邮袋", C_ACCENT, C_PAPER, 16)
+	bag_close_btn.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	bag_close_btn.pressed.connect(func(): _toggle_bag())
 	v.add_child(t)
 	v.add_child(bag_list_vbox)
-	v.add_child(tip)
+	v.add_child(bag_tip_lbl)
+	v.add_child(bag_close_btn)
 	card.add_child(v)
 
 func _build_pause_overlay() -> void:
@@ -612,37 +670,48 @@ func _build_pause_overlay() -> void:
 	card.anchor_right = 0.5
 	card.anchor_top = 0.5
 	card.anchor_bottom = 0.5
-	card.offset_left = -190
-	card.offset_right = 190
-	card.offset_top = -170
-	card.offset_bottom = 170
+	card.offset_left = -280
+	card.offset_right = 280
+	card.offset_top = -220
+	card.offset_bottom = 225
 	card.add_theme_stylebox_override("panel", _make_box_style(C_PAPER, C_BORDER, 18, 4, 24))
 	pause_overlay.add_child(card)
 
 	var v := VBoxContainer.new()
 	v.alignment = BoxContainer.ALIGNMENT_CENTER
-	v.add_theme_constant_override("separation", 14)
+	v.add_theme_constant_override("separation", 13)
 	var title := _lbl("游戏暂停", 30, C_INK)
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 
 	var resume_b := _btn("继续骑行", C_ACCENT, C_PAPER, 19)
+	resume_b.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	resume_b.custom_minimum_size = Vector2(220, 44)
 	resume_b.pressed.connect(func(): toggle_pause())
 	var settings_b := _btn("系统设置", Color(0.36, 0.54, 0.48), C_PAPER, 19)
+	settings_b.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	settings_b.custom_minimum_size = Vector2(220, 44)
 	settings_b.pressed.connect(func(): open_settings())
 	var restart_b := _btn("重新开始", C_PAPER_DIM, C_INK, 18)
+	restart_b.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	restart_b.custom_minimum_size = Vector2(220, 42)
 	restart_b.pressed.connect(func():
 		pause_active = false
 		pause_overlay.visible = false
 		restart_game_clicked.emit()
 	)
-	var tip := _lbl("按 [T] 输入 /help 可打开调试命令", 12, C_INK_SOFT)
-	tip.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	var ctrl_card := PanelContainer.new()
+	ctrl_card.add_theme_stylebox_override("panel", _make_box_style(C_PAPER_DIM, Color(0.60, 0.46, 0.30), 10, 2, 12))
+	pause_controls_lbl = _lbl("", 13, C_INK_SOFT)
+	pause_controls_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	pause_controls_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	pause_controls_lbl.add_theme_constant_override("line_spacing", 5)
+	ctrl_card.add_child(pause_controls_lbl)
 
 	v.add_child(title)
 	v.add_child(resume_b)
 	v.add_child(settings_b)
 	v.add_child(restart_b)
-	v.add_child(tip)
+	v.add_child(ctrl_card)
 	card.add_child(v)
 
 func _add_slider_row(parent: VBoxContainer, label_text: String, min_v: float, max_v: float, step_v: float, init_v: float, fmt_cb: Callable, on_change: Callable) -> Label:
@@ -889,7 +958,7 @@ func _open_dialogue(speaker: String, species: String, lines: Array, on_done: Cal
 	dlg_idx = 0
 	dlg_callback = on_done
 	dlg_panel.visible = true
-	interact_pill.visible = false
+	interact_btn.visible = false
 	controls_pill.visible = false
 	_sync_ui_block()
 	_show_dlg_line()
@@ -911,12 +980,14 @@ func _advance_dialogue() -> void:
 	else:
 		dlg_active = false
 		dlg_panel.visible = false
-		controls_pill.visible = true
+		controls_pill.visible = not is_mobile_ui()
 		_sync_ui_block()
 		var cb := dlg_callback
 		dlg_callback = Callable()
 		if cb.is_valid():
 			cb.call()
+		elif bubble_layer != null and bubble_layer.world_builder != null:
+			bubble_layer.world_builder.clear_npc_talk_target()
 
 func _open_letter(title: String, sender: String, body: String, stamp: String, on_done: Callable) -> void:
 	letter_active = true
@@ -1005,12 +1076,13 @@ func _on_bell_rung(_pos: Vector3) -> void:
 func _on_nearest_changed(inter: Interactable) -> void:
 	var show := (inter != null) and (not _any_modal_open())
 	if show:
-		interact_label.text = "[E] %s %s" % [inter.prompt_verb, inter.display_name]
-		interact_pill.visible = true
+		if is_mobile_ui():
+			interact_btn.text = "点击气泡 · %s %s" % [inter.prompt_verb, inter.display_name]
+		else:
+			interact_btn.text = "[E] 或点击气泡 · %s %s" % [inter.prompt_verb, inter.display_name]
+		interact_btn.visible = true
 	else:
-		interact_pill.visible = false
-	if touch_controls != null:
-		touch_controls.set_interact_visible(show)
+		interact_btn.visible = false
 
 func _refresh_hud() -> void:
 	clock_label.text = "%s %s" % [GameState.get_period_label(), GameState.get_clock_text()]
@@ -1038,10 +1110,11 @@ func _process(delta: float) -> void:
 			bell_pop_label.visible = false
 
 	if player != null and hud_root.visible:
-		alt_hint_pill.visible = player.alt_held and (not _any_modal_open())
+		_refresh_platform_copy(false)
+		alt_hint_pill.visible = player.alt_held and (not _any_modal_open()) and (not is_mobile_ui())
 		clock_label.text = "%s %s" % [GameState.get_period_label(), GameState.get_clock_text()]
 		region_label.text = "· " + GameState.get_region_name(player.global_position)
-		controls_pill.visible = (not _any_modal_open()) and (not touch_controls.visible)
+		controls_pill.visible = (not _any_modal_open()) and (not is_mobile_ui())
 		var target := GameState.get_primary_target_pos()
 		if target == Vector3.ZERO:
 			compass_label.text = "✿ 自由骑行"

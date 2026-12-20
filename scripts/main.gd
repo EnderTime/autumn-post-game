@@ -30,8 +30,8 @@ const TP_SPOTS := {
 	"金穗谷": [Vector3(18.5, 0.0, -11.5), -90.0],
 	"squirrel": [Vector3(24.0, 0.0, -19.5), -160.0],
 	"松鼠奶奶": [Vector3(24.0, 0.0, -19.5), -160.0],
-	"hill": [Vector3(-26.5, 0.0, -16.8), 42.0],
-	"山坡": [Vector3(-26.5, 0.0, -16.8), 42.0],
+	"hill": [Vector3(-25.8, 0.0, -16.8), 42.0],
+	"山坡": [Vector3(-25.8, 0.0, -16.8), 42.0],
 	"fox": [Vector3(-39.5, 0.0, -31.0), 42.0],
 	"阿松": [Vector3(-39.5, 0.0, -31.0), 42.0],
 	"forest": [Vector3(-39.5, 0.0, -31.0), 42.0],
@@ -268,7 +268,19 @@ func _exec_single_command(raw_line: String) -> void:
 					ui.open_chat()
 		"interact":
 			if player.nearest_interactable != null:
-				player.nearest_interactable.trigger()
+				player.trigger_interact_target(player.nearest_interactable)
+		"dismount":
+			player.dismount()
+		"mount":
+			player.mount_bike()
+		"sprint":
+			if args.size() >= 1:
+				var on := args[0].to_lower() in ["on", "true", "1"]
+				player.touch_sprint = on
+				ui.touch_controls._sprint_held = on
+				ui.touch_controls.queue_redraw()
+		"audit":
+			world_builder._audit_road_clearance()
 		"ending":
 			GameState.ending_requested.emit()
 		"wait":

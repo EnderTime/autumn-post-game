@@ -3,8 +3,10 @@ extends Node3D
 
 signal bell_rung(world_pos: Vector3)
 signal nearest_interactable_changed(inter: Interactable)
+signal mode_changed(is_riding: bool)
+signal npc_interacted(npc_id: String)
 
-# Slower, relaxed cozy default ride speed; hold Shift for brisk sprint!
+# Relaxed cozy default riding speeds
 @export var max_speed: float = 6.2
 @export var sprint_speed: float = 12.2
 @export var accel: float = 9.5
@@ -12,6 +14,11 @@ signal nearest_interactable_changed(inter: Interactable)
 @export var coast_decel: float = 5.0
 @export var steer_rate: float = 2.25
 
+# Cozy walking speeds when dismounted
+@export var walk_speed: float = 3.6
+@export var walk_sprint_speed: float = 5.8
+
+var bike_mode: bool = true
 var speed: float = 0.0
 var yaw: float = 0.0 # 0 = facing -Z (North)
 var steer_angle: float = 0.0
@@ -19,12 +26,13 @@ var hop_y: float = 0.0
 var hop_vel: float = 0.0
 var crank_angle: float = 0.0
 var wheel_angle: float = 0.0
+var _walk_phase: float = 0.0
 var _anim_t: float = 0.0
 var _bell_cooldown: float = 0.0
 var _last_pos: Vector3
 
-# References inside cat_cyclist.glb
-var visual_root: Node3D
+# Visuals: mounted bike + standing walker + parked bike
+var bike_visual: Node3D
 var wheel_front: Node3D
 var wheel_rear: Node3D
 var handlebar: Node3D
@@ -32,20 +40,32 @@ var crank: Node3D
 var rider_body: Node3D
 var scarf_tail: Node3D
 var cat_tail: Node3D
+
+var walker_visual: Node3D
+var w_leg_l: Node3D
+var w_leg_r: Node3D
+var w_arm_l: Node3D
+var w_arm_r: Node3D
+var w_scarf: Node3D
+var w_tail: Node3D
+
+var parked_bike_node: Node3D
+var parked_bike_inter: Interactable
+
 var tire_particles: CPUParticles3D
 var headlight_light: OmniLight3D
 
-# Genshin-style Camera (mouse motion directly rotates, hold Alt for cursor!)
+# Genshin-style Camera
 var cam_pivot: Node3D
 var cam: Camera3D
-var cam_yaw: float = 0.0       # world yaw of camera pivot
-var cam_pitch: float = -22.0   # degrees (-52 .. -6)
-var cam_dist: float = 8.4      # zoomable distance
+var cam_yaw: float = 0.0
+var cam_pitch: float = -22.0
+var cam_dist: float = 8.4
 var cam_manual_mode: bool = false
 var alt_held: bool = false
 var lock_mouse_enabled: bool = true
 
-# Mobile / Touch inputs driven by GameUI
+# Mobile / Touch inputs driven by TouchControls fixed D-Pad
 var touch_move_vec: Vector2 = Vector2.ZERO
 var touch_sprint: bool = false
 
@@ -55,18 +75,47 @@ var interactables: Array[Interactable] = []
 var nearest_interactable: Interactable = null
 
 func _ready() -> void:
-	var model_scene: PackedScene = load("res://assets/models/cat_cyclist.glb")
-	visual_root = model_scene.instantiate()
-	add_child(visual_root)
-	_enforce_nearest_textures(visual_root)
+	# 1. Mounted cyclist visual
+	var bike_scene: PackedScene = load("res://assets/models/cat_cyclist.glb")
+	bike_visual = bike_scene.instantiate()
+	add_child(bike_visual)
+	_enforce_nearest_textures(bike_visual)
 
-	wheel_front = _find_node_recursive(visual_root, "WheelFront")
-	wheel_rear = _find_node_recursive(visual_root, "WheelRear")
-	handlebar = _find_node_recursive(visual_root, "Handlebar")
-	crank = _find_node_recursive(visual_root, "Crank")
-	rider_body = _find_node_recursive(visual_root, "RiderBody")
-	scarf_tail = _find_node_recursive(visual_root, "ScarfTail")
-	cat_tail = _find_node_recursive(visual_root, "CatTail")
+	wheel_front = _find_node_recursive(bike_visual, "WheelFront")
+	wheel_rear = _find_node_recursive(bike_visual, "WheelRear")
+	handlebar = _find_node_recursive(bike_visual, "Handlebar")
+	crank = _find_node_recursive(bike_visual, "Crank")
+	rider_body = _find_node_recursive(bike_visual, "RiderBody")
+	scarf_tail = _find_node_recursive(bike_visual, "ScarfTail")
+	cat_tail = _find_node_recursive(bike_visual, "CatTail")
+
+	# 2. Walking cat visual (hidden while riding)
+	var walk_scene: PackedScene = load("res://assets/models/cat_walker.glb")
+	walker_visual = walk_scene.instantiate()
+	walker_visual.visible = false
+	add_child(walker_visual)
+	_enforce_nearest_textures(walker_visual)
+
+	w_leg_l = _find_node_recursive(walker_visual, "LegL")
+	w_leg_r = _find_node_recursive(walker_visual, "LegR")
+	w_arm_l = _find_node_recursive(walker_visual, "ArmL")
+	w_arm_r = _find_node_recursive(walker_visual, "ArmR")
+	w_scarf = _find_node_recursive(walker_visual, "ScarfTail")
+	w_tail = _find_node_recursive(walker_visual, "CatTail")
+
+	# 3. Parked red bicycle node (lives in world space when dismounted!)
+	var pbike_scene: PackedScene = load("res://assets/models/parked_bike.glb")
+	parked_bike_node = pbike_scene.instantiate()
+	parked_bike_node.top_level = true
+	parked_bike_node.visible = false
+	add_child(parked_bike_node)
+	_enforce_nearest_textures(parked_bike_node)
+
+	parked_bike_inter = Interactable.new()
+	parked_bike_inter.position = Vector3.ZERO
+	parked_bike_node.add_child(parked_bike_inter)
+	parked_bike_inter.setup("bike", "红单车", "骑上", 3.4, 1.75)
+	parked_bike_inter.active_callback = func(): mount_bike()
 
 	headlight_light = OmniLight3D.new()
 	headlight_light.position = Vector3(0.0, 0.95, -0.9)
@@ -107,11 +156,79 @@ func _ready() -> void:
 	reset_spawn()
 
 func reset_spawn() -> void:
+	bike_mode = true
+	bike_visual.visible = true
+	walker_visual.visible = false
+	parked_bike_node.visible = false
+	interactables.erase(parked_bike_inter)
 	teleport_to(Vector3(0.0, 0.0, 33.2), 0.0)
 	cam_yaw = 0.0
 	cam_pitch = -22.0
 	cam_dist = 8.4
 	cam_manual_mode = false
+	mode_changed.emit(true)
+
+func dismount() -> void:
+	if not bike_mode:
+		return
+	var bike_pos := global_position
+	var bike_y := TerrainHeight.surface_height(bike_pos.x, bike_pos.z)
+	# Park bicycle cleanly at current spot with slight kickstand tilt!
+	parked_bike_node.global_position = Vector3(bike_pos.x, bike_y, bike_pos.z)
+	parked_bike_node.rotation = Vector3(rotation.x, yaw, 0.085)
+	parked_bike_node.visible = true
+	if not interactables.has(parked_bike_inter):
+		interactables.append(parked_bike_inter)
+
+	# Place walking black cat cleanly on the LEFT side of the bicycle!
+	var left_vec := Vector3(-cos(yaw), 0.0, sin(yaw))
+	var wx := clampf(bike_pos.x + left_vec.x * 1.18, -72.0, 72.0)
+	var wz := clampf(bike_pos.z + left_vec.z * 1.18, -60.0, 56.0)
+	var wy := TerrainHeight.surface_height(wx, wz)
+	global_position = Vector3(wx, wy, wz)
+	_last_pos = global_position
+	speed = 0.0
+	hop_y = 0.0
+	hop_vel = 0.0
+	bike_mode = false
+	bike_visual.visible = false
+	walker_visual.visible = true
+	rotation = Vector3(0.0, yaw, 0.0)
+	AudioManager.play_sfx("hop", -9.0, 0.92)
+	mode_changed.emit(false)
+	_update_nearest_interactable()
+
+func mount_bike() -> void:
+	if bike_mode:
+		return
+	var bp := parked_bike_node.global_position
+	var by := TerrainHeight.surface_height(bp.x, bp.z)
+	global_position = Vector3(bp.x, by, bp.z)
+	yaw = parked_bike_node.rotation.y
+	_last_pos = global_position
+	speed = 0.0
+	hop_y = 0.0
+	hop_vel = 0.0
+	bike_mode = true
+	bike_visual.visible = true
+	walker_visual.visible = false
+	parked_bike_node.visible = false
+	interactables.erase(parked_bike_inter)
+	rotation = Vector3(0.0, yaw, 0.0)
+	AudioManager.play_sfx("bell", -7.0, 1.08)
+	mode_changed.emit(true)
+	_update_nearest_interactable()
+
+func toggle_dismount() -> void:
+	if GameState.is_ui_blocking:
+		return
+	if bike_mode:
+		dismount()
+	else:
+		if global_position.distance_to(parked_bike_node.global_position) <= 4.0:
+			mount_bike()
+		else:
+			GameState.toast_requested.emit("走回红单车旁边就可以重新骑上啦！")
 
 func teleport_to(target_pos: Vector3, yaw_deg: float = 0.0) -> void:
 	var gx := target_pos.x
@@ -187,12 +304,12 @@ func _input(event: InputEvent) -> void:
 		if ke.keycode == KEY_ALT:
 			alt_held = ke.pressed
 			_sync_mouse_mode()
+		elif ke.pressed and not ke.echo and ke.keycode == KEY_F and not GameState.is_ui_blocking:
+			toggle_dismount()
 
 func _unhandled_input(event: InputEvent) -> void:
 	if GameState.is_ui_blocking:
 		return
-
-	# Genshin-style direct mouse camera look when Alt is NOT held!
 	if event is InputEventMouseMotion and not alt_held and not _is_touch_active():
 		if Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 			var mm := event as InputEventMouseMotion
@@ -207,7 +324,6 @@ func _unhandled_input(event: InputEvent) -> void:
 		elif mb.pressed and mb.button_index == MOUSE_BUTTON_WHEEL_DOWN:
 			cam_dist = clampf(cam_dist + 0.75, 4.0, 14.0)
 		elif mb.pressed and mb.button_index == MOUSE_BUTTON_LEFT and not alt_held and not _is_touch_active() and lock_mouse_enabled:
-			# Re-capture gracefully if browser/OS released pointer
 			Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
 func add_touch_camera_delta(dx: float, dy: float) -> void:
@@ -220,18 +336,24 @@ func trigger_bell_action() -> void:
 	if _bell_cooldown > 0.0 or GameState.is_ui_blocking:
 		return
 	_bell_cooldown = 0.45
-	GameState.bells_rung += 1
-	AudioManager.play_sfx("bell", -3.0, randf_range(0.97, 1.05))
-	bell_rung.emit(global_position)
+	if bike_mode:
+		GameState.bells_rung += 1
+		AudioManager.play_sfx("bell", -3.0, randf_range(0.97, 1.05))
+		bell_rung.emit(global_position)
 	if hop_y <= 0.01:
-		hop_vel = 3.6
-		AudioManager.play_sfx("hop", -9.0, 1.15)
+		hop_vel = 3.6 if bike_mode else 4.2
+		AudioManager.play_sfx("hop", -9.0, 1.15 if bike_mode else 1.25)
+
+func trigger_interact_target(inter: Interactable) -> void:
+	if GameState.is_ui_blocking or inter == null:
+		return
+	if inter.interact_id in ["bear", "rabbit", "dog", "squirrel", "fox"]:
+		npc_interacted.emit(inter.interact_id)
+	inter.trigger()
 
 func trigger_interact_action() -> void:
-	if GameState.is_ui_blocking:
-		return
 	if nearest_interactable != null:
-		nearest_interactable.trigger()
+		trigger_interact_target(nearest_interactable)
 
 func _process(delta: float) -> void:
 	_anim_t += delta
@@ -239,7 +361,7 @@ func _process(delta: float) -> void:
 	alt_held = Input.is_key_pressed(KEY_ALT)
 	_sync_mouse_mode()
 
-	headlight_light.light_energy = lerpf(0.25, 2.8, clampf((GameState.time_progress - 0.55) / 0.45, 0.0, 1.0))
+	headlight_light.light_energy = lerpf(0.25, 2.8, clampf((GameState.time_progress - 0.55) / 0.45, 0.0, 1.0)) if bike_mode else 0.0
 
 	if GameState.is_ui_blocking:
 		speed = move_toward(speed, 0.0, coast_decel * 2.0 * delta)
@@ -247,7 +369,6 @@ func _process(delta: float) -> void:
 		_update_camera(delta)
 		return
 
-	# Blend keyboard + virtual joystick inputs
 	var fwd := Input.get_axis("move_back", "move_forward")
 	var turn := Input.get_axis("turn_right", "turn_left")
 	if touch_move_vec.length() > 0.05:
@@ -260,39 +381,54 @@ func _process(delta: float) -> void:
 	if Input.is_action_pressed("cam_right"):
 		cam_yaw -= 1.9 * delta
 
-	var target_max := sprint_speed if is_sprint else max_speed
-	if fwd > 0.05:
-		speed = move_toward(speed, target_max * fwd, accel * delta)
-	elif fwd < -0.05:
-		speed = move_toward(speed, -3.6 * absf(fwd), brake_decel * delta)
+	var next_pos := global_position
+
+	if bike_mode:
+		var target_max := sprint_speed if is_sprint else max_speed
+		if fwd > 0.05:
+			speed = move_toward(speed, target_max * fwd, accel * delta)
+		elif fwd < -0.05:
+			speed = move_toward(speed, -3.6 * absf(fwd), brake_decel * delta)
+		else:
+			speed = move_toward(speed, 0.0, coast_decel * delta)
+
+		var steer_factor := clampf(absf(speed) / 2.8, 0.42, 1.0)
+		if speed < -0.2:
+			steer_factor = -steer_factor * 0.72
+		yaw += turn * steer_rate * steer_factor * delta
+		steer_angle = lerpf(steer_angle, turn * 0.38, 9.0 * delta)
+
+		if absf(speed) > 1.8 and absf(turn) > 0.1 and not cam_manual_mode:
+			cam_yaw = lerp_angle(cam_yaw, yaw, 0.65 * delta)
+
+		var forward_vec := Vector3(-sin(yaw), 0.0, -cos(yaw))
+		next_pos = global_position + forward_vec * speed * delta
 	else:
-		speed = move_toward(speed, 0.0, coast_decel * delta)
+		# Cozy camera-relative walking when dismounted!
+		var cam_fwd := Vector3(-sin(cam_yaw), 0.0, -cos(cam_yaw))
+		var cam_right := Vector3(cos(cam_yaw), 0.0, -sin(cam_yaw))
+		var move_dir := cam_fwd * fwd - cam_right * turn
+		var wmax := walk_sprint_speed if is_sprint else walk_speed
+		if move_dir.length() > 0.08:
+			move_dir = move_dir.normalized()
+			speed = move_toward(speed, wmax, 14.0 * delta)
+			var target_yaw := atan2(-move_dir.x, -move_dir.z)
+			yaw = lerp_angle(yaw, target_yaw, 10.5 * delta)
+			next_pos = global_position + move_dir * speed * delta
+		else:
+			speed = move_toward(speed, 0.0, 16.0 * delta)
+		steer_angle = 0.0
 
-	var steer_factor := clampf(absf(speed) / 2.8, 0.42, 1.0)
-	if speed < -0.2:
-		steer_factor = -steer_factor * 0.72
-	yaw += turn * steer_rate * steer_factor * delta
-	steer_angle = lerpf(steer_angle, turn * 0.38, 9.0 * delta)
-
-	# Very soft auto-follow nudge only while actively turning/riding fast & not moving mouse
-	if absf(speed) > 1.8 and absf(turn) > 0.1 and not cam_manual_mode:
-		cam_yaw = lerp_angle(cam_yaw, yaw, 0.65 * delta)
-
-	var forward_vec := Vector3(-sin(yaw), 0.0, -cos(yaw))
-	var next_pos := global_position + forward_vec * speed * delta
-
-	# Expanded picturesque valley bounds (reaches Hunter's distant hollow!)
 	next_pos.x = clampf(next_pos.x, -72.0, 72.0)
 	next_pos.z = clampf(next_pos.z, -60.0, 56.0)
 
-	# Soft wading slowdown inside stream water (encourages bridges!)
 	if TerrainHeight.is_in_stream_water(next_pos.x, next_pos.z):
-		speed = clampf(speed, -2.2, 3.4)
+		speed = clampf(speed, -2.0, 3.0 if bike_mode else 2.2)
 
 	var p2 := Vector2(next_pos.x, next_pos.z)
 	for col in colliders:
 		var cpos: Vector2 = col["pos"]
-		var min_d: float = col["r"] + 0.65
+		var min_d: float = col["r"] + (0.65 if bike_mode else 0.42)
 		var diff := p2 - cpos
 		var d := diff.length()
 		if d < min_d and d > 0.0001:
@@ -317,52 +453,71 @@ func _process(delta: float) -> void:
 	var ground_y := TerrainHeight.surface_height(next_pos.x, next_pos.z)
 	global_position = Vector3(next_pos.x, ground_y + hop_y, next_pos.z)
 
-	var nrm := TerrainHeight.surface_normal(next_pos.x, next_pos.z)
-	var right_vec := Vector3(cos(yaw), 0.0, -sin(yaw))
-	var pitch_target := clampf(-asin(clampf(nrm.dot(forward_vec), -0.5, 0.5)), -0.38, 0.38)
-	var roll_slope := clampf(asin(clampf(nrm.dot(right_vec), -0.5, 0.5)), -0.25, 0.25)
-	var turn_lean := turn * clampf(absf(speed) / 8.0, 0.0, 1.0) * 0.14
-	rotation.x = lerpf(rotation.x, pitch_target, 9.0 * delta)
-	rotation.y = yaw
-	rotation.z = lerpf(rotation.z, roll_slope + turn_lean, 9.0 * delta)
+	if bike_mode:
+		var forward_v := Vector3(-sin(yaw), 0.0, -cos(yaw))
+		var right_v := Vector3(cos(yaw), 0.0, -sin(yaw))
+		var nrm := TerrainHeight.surface_normal(next_pos.x, next_pos.z)
+		var pitch_target := clampf(-asin(clampf(nrm.dot(forward_v), -0.5, 0.5)), -0.38, 0.38)
+		var roll_slope := clampf(asin(clampf(nrm.dot(right_v), -0.5, 0.5)), -0.25, 0.25)
+		var turn_lean := turn * clampf(absf(speed) / 8.0, 0.0, 1.0) * 0.14
+		rotation.x = lerpf(rotation.x, pitch_target, 9.0 * delta)
+		rotation.y = yaw
+		rotation.z = lerpf(rotation.z, roll_slope + turn_lean, 9.0 * delta)
+	else:
+		rotation.x = lerpf(rotation.x, 0.0, 10.0 * delta)
+		rotation.y = yaw
+		rotation.z = lerpf(rotation.z, 0.0, 10.0 * delta)
 
 	_update_nearest_interactable()
 	if Input.is_action_just_pressed("interact") and nearest_interactable != null:
-		nearest_interactable.trigger()
+		trigger_interact_target(nearest_interactable)
 
 	_update_visual_animations(delta)
 	_update_camera(delta)
 
 func _update_visual_animations(delta: float) -> void:
-	var w_step := (speed / 0.33) * delta
-	wheel_angle -= w_step
-	crank_angle -= w_step * 0.62
-
-	if wheel_front != null:
-		wheel_front.rotation.x = wheel_angle
-		wheel_front.rotation.y = steer_angle
-	if wheel_rear != null:
-		wheel_rear.rotation.x = wheel_angle
-	if crank != null:
-		crank.rotation.x = crank_angle
-	if handlebar != null:
-		handlebar.rotation.y = steer_angle
-
-	var spd_norm := clampf(absf(speed) / max_speed, 0.0, 1.5)
-	if rider_body != null:
-		rider_body.rotation.x = lerpf(rider_body.rotation.x, -spd_norm * 0.10, 6.0 * delta)
-		rider_body.rotation.z = sin(_anim_t * 6.0) * 0.03 * spd_norm
-	if scarf_tail != null:
-		scarf_tail.rotation.x = 0.08 + spd_norm * 0.26 + sin(_anim_t * (5.0 + spd_norm * 9.0)) * (0.12 + 0.12 * spd_norm)
-		scarf_tail.rotation.y = sin(_anim_t * 6.8) * (0.15 + 0.16 * spd_norm)
-	if cat_tail != null:
-		cat_tail.rotation.y = sin(_anim_t * 4.2) * (0.28 + 0.14 * spd_norm)
-		cat_tail.rotation.x = sin(_anim_t * 2.5) * 0.08
-
-	tire_particles.emitting = absf(speed) > 1.8 and hop_y <= 0.05
+	if bike_mode:
+		var w_step := (speed / 0.33) * delta
+		wheel_angle -= w_step
+		crank_angle -= w_step * 0.62
+		if wheel_front != null:
+			wheel_front.rotation.x = wheel_angle
+			wheel_front.rotation.y = steer_angle
+		if wheel_rear != null:
+			wheel_rear.rotation.x = wheel_angle
+		if crank != null:
+			crank.rotation.x = crank_angle
+		if handlebar != null:
+			handlebar.rotation.y = steer_angle
+		var spd_norm := clampf(absf(speed) / max_speed, 0.0, 1.5)
+		if rider_body != null:
+			rider_body.rotation.x = lerpf(rider_body.rotation.x, -spd_norm * 0.10, 6.0 * delta)
+			rider_body.rotation.z = sin(_anim_t * 6.0) * 0.03 * spd_norm
+		if scarf_tail != null:
+			scarf_tail.rotation.x = 0.08 + spd_norm * 0.26 + sin(_anim_t * (5.0 + spd_norm * 9.0)) * (0.12 + 0.12 * spd_norm)
+			scarf_tail.rotation.y = sin(_anim_t * 6.8) * (0.15 + 0.16 * spd_norm)
+		if cat_tail != null:
+			cat_tail.rotation.y = sin(_anim_t * 4.2) * (0.28 + 0.14 * spd_norm)
+			cat_tail.rotation.x = sin(_anim_t * 2.5) * 0.08
+		tire_particles.emitting = absf(speed) > 1.8 and hop_y <= 0.05
+	else:
+		tire_particles.emitting = false
+		var w_norm := clampf(speed / walk_speed, 0.0, 1.4)
+		_walk_phase += delta * (4.0 + w_norm * 6.5)
+		var swing := sin(_walk_phase) * 0.58 * w_norm
+		if w_leg_l != null: w_leg_l.rotation.x = swing
+		if w_leg_r != null: w_leg_r.rotation.x = -swing
+		if w_arm_l != null: w_arm_l.rotation.x = -swing * 0.72
+		if w_arm_r != null: w_arm_r.rotation.x = swing * 0.72
+		if w_scarf != null:
+			w_scarf.rotation.x = 0.06 + w_norm * 0.18 + sin(_anim_t * 5.0) * 0.08
+			w_scarf.rotation.y = sin(_anim_t * 4.2) * (0.10 + 0.10 * w_norm)
+		if w_tail != null:
+			w_tail.rotation.y = sin(_anim_t * 4.5) * 0.30
+		walker_visual.position.y = absf(sin(_walk_phase)) * 0.055 * w_norm
 
 func _update_camera(delta: float) -> void:
-	var target_pivot := global_position + Vector3(0.0, 1.45, 0.0)
+	var target_pivot := global_position + Vector3(0.0, 1.45 if bike_mode else 1.15, 0.0)
 	if cam_manual_mode:
 		cam_pivot.global_position = target_pivot
 		cam_pivot.rotation = Vector3(deg_to_rad(cam_pitch), cam_yaw, 0.0)
@@ -372,7 +527,7 @@ func _update_camera(delta: float) -> void:
 	cam_pivot.rotation.y = lerp_angle(cam_pivot.rotation.y, cam_yaw, 10.5 * delta)
 	cam_pivot.rotation.x = lerpf(cam_pivot.rotation.x, deg_to_rad(cam_pitch), 10.5 * delta)
 	var spd_t := clampf(absf(speed) / sprint_speed, 0.0, 1.0)
-	var target_d := cam_dist + spd_t * 1.1
+	var target_d := cam_dist + spd_t * 1.0
 	cam.position = cam.position.lerp(Vector3(0.0, 0.0, target_d), 5.0 * delta)
 	cam.rotation = Vector3.ZERO
 
@@ -381,6 +536,8 @@ func _update_nearest_interactable() -> void:
 	var best_d := 999.0
 	for it in interactables:
 		if it.interact_id == "straw_hat" and GameState.found_straw_hat:
+			continue
+		if it.interact_id == "bike" and bike_mode:
 			continue
 		var d := global_position.distance_to(it.global_position)
 		if d <= it.interact_radius and d < best_d:
