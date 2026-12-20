@@ -75,11 +75,11 @@ static func is_on_bridge(x: float, z: float) -> float:
 	var ec := stream_center_z(8.5)
 	if absf(x - 8.5) <= 2.25 and absf(z - ec) <= 4.5:
 		var t := absf(z - ec) / 4.5
-		return 1.55 + (1.0 - t * t) * 0.34
+		return 1.32 + (1.0 - t * t) * 0.34
 	var wc := stream_center_z(-16.0)
 	if absf(x + 16.0) <= 2.25 and absf(z - wc) <= 4.5:
 		var t := absf(z - wc) / 4.5
-		return 1.55 + (1.0 - t * t) * 0.34
+		return 1.32 + (1.0 - t * t) * 0.34
 	return -100.0
 
 static func terrain_height(x: float, z: float) -> float:
