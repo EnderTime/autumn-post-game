@@ -20,3 +20,9 @@ desktop.ini
 tmp/
 __pycache__/
 *.pyc
+
+# Local machine environment & private variables (NEVER commit)
+LOCAL_ENV.md
+*.local.md
+.env
+.env.*

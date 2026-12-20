@@ -110,3 +110,7 @@
   - `scenes/ui/game_ui.tscn`、`scenes/world.tscn`（按区域分组整理）、`scenes/main.tscn`（完整双层渲染树）。
 - 重构 `world_builder.gd`、`cat_cyclist.gd`、`interactable.gd`、`main.gd` 改为直接绑定场景树中已有静态节点，零重复生成。
 - 实机截图验收 `static_dismount` / `static_bridge` / `static_fox` 画面与交互完全一致，清障审计保持 `0 blockers (201 trees checked)`！
+
+### 21:11 | 剥离本机路径与隐私配置，为协作推送 GitHub 做准备
+- 新增 `LOCAL_ENV.md` 保存本机工具路径（Godot / Blender / Python），并在 `.gitignore` 中忽略 `LOCAL_ENV.md`、`*.local.md` 与 `.env*`。
+- 新增入库模板 `LOCAL_ENV.example.md`，清理 `AGENT.md` 中所有硬编码的本机路径，改用占位符并指导其他开发者/Agent 优先创建并读取 `LOCAL_ENV.md`。

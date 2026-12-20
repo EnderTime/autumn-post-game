@@ -12,15 +12,20 @@
 - **主角与角色**：Q 版常见动物角色，主角为戴着红色围巾、骑复古红色自行车的**黑猫邮差**。
 
 ## 2. 工具链与环境路径
+
+> [!IMPORTANT]
+> **本机路径与隐私隔离规范**：为避免泄露开发者本机路径或私有凭证，本项目**不在 `AGENT.md` 或任何入库文件中硬编码绝对路径**。
+> - 新开发者或新 Agent 接入时，请先检查仓库根目录是否存在 **`LOCAL_ENV.md`**（已在 `.gitignore` 中忽略，严禁提交）。
+> - 若不存在，请复制 [LOCAL_ENV.example.md](LOCAL_ENV.example.md) 为 `LOCAL_ENV.md`，并填入本机实际工具路径后再运行构建/导入/导出命令。
+
+所需工具版本与环境变量约定：
 - **Godot 版本**：`4.8.stable.official`
-  - 可执行文件路径：`C:\Users\23251\Gemini_workspace\Utils\Godot_v4.8\Godot_v4.8-stable_win64.exe`
-  - 控制台路径：`C:\Users\23251\Gemini_workspace\Utils\Godot_v4.8\Godot_v4.8-stable_win64_console.exe`
-  - MCP Server：`godot`（可用 `run_project`、`get_debug_output` 等工具）
-- **Blender 版本**：`5.3.1`
-  - 可执行文件路径：`C:\Program Files\Blender Foundation\Blender 5.3\blender.exe`
-  - 内置 Python：`C:\Program Files\Blender Foundation\Blender 5.3\5.3\python\bin\python.exe`（包含 `numpy 2.3.4`，无 `PIL`；生成 PNG 使用内置 `zlib`/`struct` + `numpy`，生成 WAV 使用 `wave` + `numpy`）
-  - 注：当前环境未安装 Blender MCP addon，所有 Blender 建模与导出均通过 headless CLI 脚本驱动（`blender.exe --background --python blender/<script>.py`）。
-- **Git**：`git 2.56.1`
+  - 环境变量：`GODOT_EXE`（编辑器/运行）、`GODOT_CONSOLE`（控制台/headless 检查与导出）
+  - 可选 MCP Server：`godot`（可用 `run_project`、`get_debug_output` 等工具）
+- **Blender 版本**：`5.3.1`（或兼容的 5.x）
+  - 环境变量：`BLENDER_EXE`、`BLENDER_PYTHON`（内置 Python 3.13 + `numpy`，无 `PIL`；生成 PNG 使用内置 `zlib`/`struct` + `numpy`，生成 WAV 使用 `wave` + `numpy`）
+  - 若环境未安装 Blender MCP addon，所有 Blender 建模与导出均通过 headless CLI 脚本驱动（`"<BLENDER_EXE>" --background --python blender/<script>.py`）。
+- **Git**：`2.x`（可选配合 Git LFS 管理未来大体积二进制资源）
 
 ## 3. 目录结构
 ```text
@@ -68,27 +73,30 @@ hike-3d-game/
    - 每个里程碑完成后执行 `git commit`，保持提交粒度清晰。
 
 ## 5. 常用命令
+
+执行前请从本机 `LOCAL_ENV.md` 读取 `<BLENDER_PYTHON>`、`<BLENDER_EXE>`、`<GODOT_CONSOLE>`、`<GODOT_EXE>` 的实际路径：
+
 ```powershell
 # 生成所有手绘像素风贴图
-& "C:\Program Files\Blender Foundation\Blender 5.3\5.3\python\bin\python.exe" tools/generate_textures.py
+& "<BLENDER_PYTHON>" tools/generate_textures.py
 
 # 生成自制秋日音乐与音效
-& "C:\Program Files\Blender Foundation\Blender 5.3\5.3\python\bin\python.exe" tools/generate_audio.py
+& "<BLENDER_PYTHON>" tools/generate_audio.py
 
 # 运行 Blender 无头脚本建模并导出 GLB 资产
-& "C:\Program Files\Blender Foundation\Blender 5.3\blender.exe" --background --python blender/build_all_assets.py
+& "<BLENDER_EXE>" --background --python blender/build_all_assets.py
 
 # 运行 Godot 语法检查 / 导入资源
-& "C:\Users\23251\Gemini_workspace\Utils\Godot_v4.8\Godot_v4.8-stable_win64_console.exe" --headless --path . --import
+& "<GODOT_CONSOLE>" --headless --path . --import
 
 # 启动游戏
-& "C:\Users\23251\Gemini_workspace\Utils\Godot_v4.8\Godot_v4.8-stable_win64.exe" --path .
+& "<GODOT_EXE>" --path .
 
 # 启动时注入自动化调试命令（支持分号分隔）
-& "C:\Users\23251\Gemini_workspace\Utils\Godot_v4.8\Godot_v4.8-stable_win64_console.exe" --path . -- "--exec=ui play; tp bridge_e; cam 52 -16 11.5; wait 0.4; shot check_bridge; quit"
+& "<GODOT_CONSOLE>" --path . -- "--exec=ui play; tp bridge_e; cam 52 -16 11.5; wait 0.4; shot check_bridge; quit"
 
 # 导出 Web（需先在 Godot 编辑器 → 编辑器 → 管理导出模板 中安装 4.8.stable 模板）
-& "C:\Users\23251\Gemini_workspace\Utils\Godot_v4.8\Godot_v4.8-stable_win64_console.exe" --headless --path . --export-release "Web" "builds/web/index.html"
+& "<GODOT_CONSOLE>" --headless --path . --export-release "Web" "builds/web/index.html"
 ```
 
 ## 6. 任务与剧情设计速览
