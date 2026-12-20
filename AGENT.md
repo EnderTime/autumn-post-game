@@ -77,13 +77,29 @@ hike-3d-game/
 
 # 启动游戏
 & "C:\Users\23251\Gemini_workspace\Utils\Godot_v4.8\Godot_v4.8-stable_win64.exe" --path .
+
+# 启动时注入自动化调试命令（支持分号分隔）
+& "C:\Users\23251\Gemini_workspace\Utils\Godot_v4.8\Godot_v4.8-stable_win64_console.exe" --path . -- "--exec=ui play; tp bridge_e; cam 52 -16 11.5; wait 0.4; shot check_bridge; quit"
+
+# 导出 Web（需先在 Godot 编辑器 → 编辑器 → 管理导出模板 中安装 4.8.stable 模板）
+& "C:\Users\23251\Gemini_workspace\Utils\Godot_v4.8\Godot_v4.8-stable_win64_console.exe" --headless --path . --export-release "Web" "builds/web/index.html"
 ```
 
 ## 6. 任务与剧情设计速览
-- **红叶镇（西南）**：熊馆长（邮局出发/收信结单）、兔婶婶（面包房支线：托带桂花板栗）。
-- **金穗谷（东北）**：过木桥小溪。柴犬阿木（送《秋日早报》+ 帮找被风吹走的草帽）、松鼠奶奶（送孙子的家书 + 桂花板栗、帮读信、收下回信）。
-- **雾松林（西北）**：红狐猎户阿松（送旧友明信片、读信、收下回信与松果谢礼）。
+- **红叶镇（西南）**：熊局长（邮局出发/收信结单）、兔婶婶（面包房支线：托带桂花板栗）。
+- **金穗谷（东北）**：过加长拱形东木桥。柴犬阿木（送《秋日早报》+ 帮找被风吹走的草帽）、松鼠奶奶（送孙子的家书 + 桂花板栗、帮读信、收下回信）。
+- **望谷山坡（中西北）**：连接金穗谷/西木桥与雾松林深处的高地小坡，设有瞭望木椅与路标。
+- **雾松林（西北深处）**：红狐猎户阿松（送旧友明信片、读信、收下回信与松果谢礼）。
 - **时间与光线流转**：清晨(08:00) → 正午(11:30) → 午后金晖(15:30) → 暮色点灯(18:00)，随任务进度平滑过渡。
+
+## 6.1 调试命令行（聊天栏 `/` 或 `--exec=`）
+- `/help`：列出可用命令
+- `/tp <地点|x z>`：支持 `town`、`post`、`bear`/`熊局长`、`bakery`、`rabbit`、`bridge_e`/`东桥`、`bridge_w`/`西桥`、`hat`/`草帽`、`dog`/`阿木`、`squirrel`/`松鼠奶奶`、`hill`/`山坡`、`fox`/`阿松`
+- `/time <0..1|morning|noon|afternoon|dusk>`：切换时间与光照
+- `/speed <num>`、`/gamma <num>`、`/sens <num>`：调节速度、亮度与灵敏度
+- `/touch <auto|on|off>`、`/mouselock <on|off>`：测试移动端触控 UI 与鼠标锁定
+- `/give <all|bag|cake|hat|replies>`：发放任务道具
+- `/bubble <target_id> <text>`、`/cam <yaw> <pitch> <dist>`、`/shot <name>`、`/wait <sec>`、`/ui <title|play|map|bag|pause|settings|chat|close>`、`/interact`、`/ending`、`/pos`、`/quit`
 
 ## 7. 已知注意事项
 - Windows PowerShell 5.1 不支持 `&&` 连接命令，请用 `;` 分隔并检查 `$LASTEXITCODE`。

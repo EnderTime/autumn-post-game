@@ -268,10 +268,10 @@ def make_terrain_albedo(path: str, size=512, seed=99):
             if d < 0.36:
                 c = c * 0.65 + grass_deep * 0.35
 
-            # Darker cozy moss in Misty Pine Forest (NW)
-            d_forest = math.hypot((gx + 31.0) * 0.9, (gz + 25.0) * 0.9)
-            if d_forest < 28.0:
-                tf = max(0.0, min(1.0, (28.0 - d_forest) / 16.0))
+            # Darker cozy moss in Misty Pine Forest (NW, further behind hill)
+            d_forest = math.hypot((gx + 44.0) * 0.85, (gz + 35.0) * 0.85)
+            if d_forest < 34.0:
+                tf = max(0.0, min(1.0, (34.0 - d_forest) / 18.0))
                 c = c * (1.0 - tf * 0.65) + forest_moss * (tf * 0.65)
 
             # Golden meadow in Golden Valley (NE)

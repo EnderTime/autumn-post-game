@@ -20,6 +20,7 @@ sys.path.insert(0, os.path.join(ROOT_DIR, "tools"))
 from b_helpers import (
     add_box,
     add_cone,
+    add_half_disc_lower,
     add_icosphere,
     add_prism_roof,
     add_sphere,
@@ -31,7 +32,7 @@ from b_helpers import (
     reset_scene,
     set_smooth,
 )
-from terrain_math import WORLD_HALF, stream_center_z, terrain_height
+from terrain_math import BRIDGE_ARCH_H, BRIDGE_HALF_LEN, BRIDGE_HALF_WID, WORLD_HALF, stream_center_z, terrain_height
 
 
 def get_mats():
@@ -102,7 +103,7 @@ def get_mats():
 
 def build_terrain(mats):
     col = ensure_collection("Terrain")
-    res = 112
+    res = 136
     mesh = bpy.data.meshes.new("AutumnTerrain")
     bm = bmesh.new()
     verts = []
@@ -259,12 +260,12 @@ def build_cat_cyclist(mats):
     ear_r = add_cone("CatEarR", 0.12, 0.015, 0.22, (0.19, 0.10, 0.91), (0.08, 0.32, -0.08), mats["cat_fur"], col, 4, False)
     ear_in_l = add_cone("CatEarInL", 0.065, 0.01, 0.13, (-0.185, 0.15, 0.89), (0.12, -0.32, 0.08), mats["cat_ear_in"], col, 4, False)
     ear_in_r = add_cone("CatEarInR", 0.065, 0.01, 0.13, (0.185, 0.15, 0.89), (0.12, 0.32, -0.08), mats["cat_ear_in"], col, 4, False)
-    # Big glowing warm amber eyes + sparkle!
-    eye_l = add_sphere("CatEyeL", 0.068, (-0.12, 0.39, 0.65), (1, 0.5, 1.05), (0, 0, 0), mats["eye_amber"], col, 10, 8)
-    eye_r = add_sphere("CatEyeR", 0.068, (0.12, 0.39, 0.65), (1, 0.5, 1.05), (0, 0, 0), mats["eye_amber"], col, 10, 8)
-    pup_l = add_sphere("CatPupL", 0.036, (-0.12, 0.42, 0.65), (0.8, 0.4, 1.1), (0, 0, 0), mats["eye_dark"], col, 8, 6)
-    pup_r = add_sphere("CatPupR", 0.036, (0.12, 0.42, 0.65), (0.8, 0.4, 1.1), (0, 0, 0), mats["eye_dark"], col, 8, 6)
-    nose = add_sphere("CatNose", 0.032, (0, 0.42, 0.59), (1.15, 0.65, 0.72), (0, 0, 0), mats["nose_pink"], col, 8, 6)
+    # Lazy, relaxed lower half-circle amber eyes (cozy sleepy cat vibe!)
+    eye_l = add_half_disc_lower("CatEyeL", 0.082, 0.042, (-0.125, 0.402, 0.675), mats["eye_amber"], col, 10)
+    eye_r = add_half_disc_lower("CatEyeR", 0.082, 0.042, (0.125, 0.402, 0.675), mats["eye_amber"], col, 10)
+    pup_l = add_half_disc_lower("CatPupL", 0.044, 0.038, (-0.125, 0.418, 0.674), mats["eye_dark"], col, 8)
+    pup_r = add_half_disc_lower("CatPupR", 0.044, 0.038, (0.125, 0.418, 0.674), mats["eye_dark"], col, 8)
+    nose = add_sphere("CatNose", 0.030, (0, 0.422, 0.59), (1.15, 0.65, 0.72), (0, 0, 0), mats["nose_pink"], col, 8, 6)
     # Tiny navy postal cap tilted jauntily on head!
     cap = add_cone("PostalCap", 0.21, 0.18, 0.12, (0, 0.09, 0.90), (-0.12, 0, 0), mats["navy"], col, 12, True)
     brim = add_box("CapBrim", (0.28, 0.18, 0.03), (0, 0.24, 0.87), (0.15, 0, 0), mats["navy"], col, bevel=0.01)
@@ -482,31 +483,61 @@ def build_bridge(mats):
     root = bpy.data.objects.new("BridgeRoot", None)
     col.objects.link(root)
 
-    span = 9.0
-    width = 4.2
-    segs = 12
+    span = BRIDGE_HALF_LEN * 2.0  # 13.6m total span connecting both banks cleanly!
+    width = BRIDGE_HALF_WID * 2.0 - 0.1  # 4.6m wide
+    arch = BRIDGE_ARCH_H
+    segs = 18
     parts = []
     for i in range(segs):
         t = (i + 0.5) / segs * 2.0 - 1.0  # -1..1
         y = t * (span * 0.5)
-        z = (1.0 - t * t) * 0.34
-        tilt = math.atan2(-2.0 * t * 0.34, span * 0.5)
-        parts.append(add_box(f"Plank{i}", (width, span / segs * 0.92, 0.18), (0, y, z), (tilt, 0, 0), mats["wood_bridge"], col, bevel=0.02))
+        z = (1.0 - t * t) * arch - 0.06
+        tilt = math.atan2(-2.0 * t * arch, span * 0.5)
+        parts.append(add_box(f"Plank{i}", (width, span / segs * 0.94, 0.22), (0, y, z), (tilt, 0, 0), mats["wood_bridge"], col, bevel=0.02))
 
-    # Side rails & sturdy posts
+    # Solid timber beams underneath the arch
     for side in (-1.0, 1.0):
-        px = side * (width * 0.5 - 0.15)
-        for p_idx in range(5):
-            t = p_idx / 4.0 * 2.0 - 1.0
-            py = t * (span * 0.46)
-            pz = (1.0 - t * t) * 0.34
-            parts.append(add_box(f"Post_{side}_{p_idx}", (0.22, 0.22, 1.18), (px, py, pz + 0.56), (0, 0, 0), mats["wood_dark"], col))
-        parts.append(add_box(f"RailTop_{side}", (0.14, span * 0.95, 0.14), (px, 0, 1.12), (0, 0, 0), mats["wood_warm"], col))
-        parts.append(add_box(f"RailMid_{side}", (0.10, span * 0.95, 0.10), (px, 0, 0.70), (0, 0, 0), mats["wood_warm"], col))
-    # Support piers into stream bed
-    for py in (-2.4, 2.4):
-        for px in (-1.65, 1.65):
-            parts.append(add_cone(f"Pier_{px}_{py}", 0.24, 0.20, 2.8, (px, py, -1.2), (0, 0, 0), mats["wood_dark"], col, 8, False))
+        bx = side * (width * 0.36)
+        for i in range(6):
+            t = (i + 0.5) / 6.0 * 2.0 - 1.0
+            by = t * (span * 0.46)
+            bz = (1.0 - t * t) * arch - 0.24
+            tilt = math.atan2(-2.0 * t * arch, span * 0.5)
+            parts.append(add_box(f"Stringer_{side}_{i}", (0.30, span / 6.0 * 1.04, 0.26), (bx, by, bz), (tilt, 0, 0), mats["wood_dark"], col))
+
+    # Heavy cobblestone bank abutments deeply buried into both earthen riverbanks!
+    for end_sign in (-1.0, 1.0):
+        ay = end_sign * (span * 0.5 - 0.15)
+        parts.append(add_box(f"Abutment_{end_sign}", (width + 0.7, 2.4, 2.3), (0, ay + end_sign * 0.55, -1.16), (0, 0, 0), mats["cobble"], col, uv_scale=0.5))
+        # Subtle earth-colored entry ramp wedge leading onto the first plank
+        parts.append(add_box(f"Ramp_{end_sign}", (width + 0.1, 1.8, 0.22), (0, end_sign * (span * 0.5 + 0.55), -0.10), (-end_sign * 0.14, 0, 0), mats["wood_bridge"], col, bevel=0.02))
+
+    # Side rails & sturdy posts following the gentle arch
+    for side in (-1.0, 1.0):
+        px = side * (width * 0.5 - 0.16)
+        for p_idx in range(7):
+            t = p_idx / 6.0 * 2.0 - 1.0
+            py = t * (span * 0.48)
+            pz = (1.0 - t * t) * arch - 0.04
+            parts.append(add_box(f"Post_{side}_{p_idx}", (0.24, 0.24, 1.24), (px, py, pz + 0.58), (0, 0, 0), mats["wood_dark"], col))
+        for r_idx in range(6):
+            t0 = r_idx / 6.0 * 2.0 - 1.0
+            t1 = (r_idx + 1) / 6.0 * 2.0 - 1.0
+            tm = (t0 + t1) * 0.5
+            ym = tm * (span * 0.48)
+            z0 = (1.0 - t0 * t0) * arch
+            z1 = (1.0 - t1 * t1) * arch
+            zm = (z0 + z1) * 0.5
+            dy = (t1 - t0) * (span * 0.48)
+            seg_len = math.hypot(dy, z1 - z0) + 0.08
+            ang = math.atan2(z1 - z0, dy)
+            parts.append(add_box(f"RailTop_{side}_{r_idx}", (0.14, seg_len, 0.13), (px, ym, zm + 1.08), (ang, 0, 0), mats["wood_warm"], col))
+            parts.append(add_box(f"RailMid_{side}_{r_idx}", (0.10, seg_len, 0.10), (px, ym, zm + 0.64), (ang, 0, 0), mats["wood_warm"], col))
+
+    # Support piers sunk deep into the stream bed
+    for py in (-3.6, 0.0, 3.6):
+        for px in (-1.75, 1.75):
+            parts.append(add_cone(f"Pier_{px}_{py}", 0.28, 0.22, 3.6, (px, py, -1.65), (0, 0, 0), mats["wood_dark"], col, 8, False))
 
     for p in parts:
         p.parent = root
@@ -678,6 +709,19 @@ def render_preview_cast():
     scene.render.filepath = out_png
     bpy.ops.render.render(write_still=True)
     print(f"Rendered {out_png}")
+
+    # Close-up of the lazy-eyed black cat face!
+    scene.render.resolution_x = 480
+    scene.render.resolution_y = 480
+    cam_data.lens = 52
+    cat_face = Vector((-2.4, 0.25, 1.62))
+    cam.location = Vector((-1.45, 1.85, 1.72))
+    direction = cat_face - cam.location
+    cam.rotation_euler = direction.to_track_quat("-Z", "Y").to_euler()
+    out_cat = os.path.join(SCRIPT_DIR, "preview_cat_eyes.png")
+    scene.render.filepath = out_cat
+    bpy.ops.render.render(write_still=True)
+    print(f"Rendered {out_cat}")
 
 
 def main():

@@ -6,6 +6,11 @@ var sfx_pool: Array[AudioStreamPlayer] = []
 var streams: Dictionary = {}
 var muted: bool = false
 
+# Live user settings (0.0 .. 1.0)
+var master_vol: float = 0.85
+var bgm_vol: float = 0.72
+var sfx_vol: float = 0.85
+
 func _ready() -> void:
 	var names := {
 		"bgm": "res://assets/audio/bgm_autumn.wav",
@@ -27,7 +32,6 @@ func _ready() -> void:
 			streams[key] = load(names[key])
 
 	bgm_player = AudioStreamPlayer.new()
-	bgm_player.volume_db = -10.5
 	add_child(bgm_player)
 	bgm_player.finished.connect(_on_bgm_finished)
 	if streams.has("bgm"):
@@ -35,7 +39,6 @@ func _ready() -> void:
 		bgm_player.play()
 
 	amb_player = AudioStreamPlayer.new()
-	amb_player.volume_db = -16.0
 	add_child(amb_player)
 	amb_player.finished.connect(_on_amb_finished)
 	if streams.has("amb"):
@@ -47,6 +50,17 @@ func _ready() -> void:
 		add_child(p)
 		sfx_pool.append(p)
 
+	apply_volumes()
+
+func apply_volumes() -> void:
+	var m_db := linear_to_db(maxf(0.0001, master_vol)) if master_vol > 0.005 else -80.0
+	AudioServer.set_bus_volume_db(0, m_db)
+	AudioServer.set_bus_mute(0, muted or master_vol <= 0.005)
+	if bgm_player != null:
+		bgm_player.volume_db = -8.5 + (linear_to_db(maxf(0.01, bgm_vol)) if bgm_vol > 0.005 else -70.0)
+	if amb_player != null:
+		amb_player.volume_db = -14.5 + (linear_to_db(maxf(0.01, bgm_vol)) if bgm_vol > 0.005 else -70.0)
+
 func _on_bgm_finished() -> void:
 	if not muted and bgm_player.stream != null:
 		bgm_player.play()
@@ -56,18 +70,19 @@ func _on_amb_finished() -> void:
 		amb_player.play()
 
 func play_sfx(key: String, volume_db: float = -4.0, pitch: float = 1.0) -> void:
-	if muted or not streams.has(key):
+	if muted or sfx_vol <= 0.005 or not streams.has(key):
 		return
+	var final_db := volume_db + linear_to_db(maxf(0.01, sfx_vol))
 	for p in sfx_pool:
 		if not p.playing:
 			p.stream = streams[key]
-			p.volume_db = volume_db
+			p.volume_db = final_db
 			p.pitch_scale = pitch
 			p.play()
 			return
 	var fallback := sfx_pool[0]
 	fallback.stream = streams[key]
-	fallback.volume_db = volume_db
+	fallback.volume_db = final_db
 	fallback.pitch_scale = pitch
 	fallback.play()
 
@@ -81,4 +96,5 @@ func toggle_mute() -> bool:
 	muted = not muted
 	bgm_player.stream_paused = muted
 	amb_player.stream_paused = muted
+	apply_volumes()
 	return muted

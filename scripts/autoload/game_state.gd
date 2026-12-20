@@ -1,9 +1,11 @@
 extends Node
 
 signal state_changed
+signal settings_changed
 signal dialogue_requested(speaker: String, species: String, lines: Array, on_done: Callable)
 signal letter_requested(title: String, sender: String, body: String, stamp: String, on_done: Callable)
 signal toast_requested(message: String)
+signal bubble_requested(target_id: String, text: String, duration: float)
 signal ending_requested
 
 enum Phase {
@@ -17,6 +19,11 @@ enum Phase {
 var phase: int = Phase.INTRO
 var is_ui_blocking: bool = true
 var free_roam_after_end: bool = false
+
+# User settings (live applied!)
+var mouse_sensitivity: float = 1.0 # multiplier 0.3..2.5
+var gamma_brightness: float = 1.0  # multiplier 0.7..1.4
+var touch_mode: int = 0            # 0 = Auto, 1 = Force On, 2 = Force Off
 
 # Quest flags
 var got_morning_bag: bool = false
@@ -48,17 +55,17 @@ var bells_rung: int = 0
 var time_progress: float = 0.0
 var target_time_progress: float = 0.0
 
-# Inventory list (array of dicts: id, name, desc, tag)
 var bag_items: Array[Dictionary] = []
 
-# World landmark positions for map & compass
-const POS_POST_OFFICE := Vector3(0.0, 1.65, 38.5)
-const POS_MAILBOX := Vector3(4.6, 1.65, 39.2)
-const POS_BAKERY := Vector3(-9.0, 1.65, 33.5)
+# World landmark positions (synced with world_builder & terrain_height!)
+const POS_POST_OFFICE := Vector3(0.0, 1.60, 38.5)
+const POS_MAILBOX := Vector3(4.6, 1.60, 39.2)
+const POS_BAKERY := Vector3(-8.8, 1.60, 33.8)
 const POS_DOG := Vector3(21.5, 2.55, -11.5)
-const POS_HAT := Vector3(13.8, 1.65, 5.2)
+const POS_HAT := Vector3(13.8, 1.60, 1.8)
 const POS_SQUIRREL := Vector3(25.2, 2.55, -22.8)
-const POS_FOX := Vector3(-28.5, 4.95, -21.5)
+const POS_HILL := Vector3(-27.5, 5.9, -17.5)
+const POS_FOX := Vector3(-42.5, 3.95, -34.0)
 
 func reset_game() -> void:
 	phase = Phase.MORNING_START
@@ -86,6 +93,9 @@ func reset_game() -> void:
 	target_time_progress = 0.0
 	bag_items.clear()
 	state_changed.emit()
+
+func emit_bubble(target_id: String, text: String, duration: float = 2.8) -> void:
+	bubble_requested.emit(target_id, text, duration)
 
 func add_item(id: String, item_name: String, desc: String, tag: String = "信件") -> void:
 	if has_item(id):
@@ -125,11 +135,8 @@ func _recalc_time() -> void:
 	state_changed.emit()
 
 func get_clock_text() -> String:
-	# 08:00 -> 18:30
 	var total_mins := int(lerpf(8.0 * 60.0, 18.5 * 60.0, time_progress))
-	var hh := total_mins / 60
-	var mm := total_mins % 60
-	return "%02d:%02d" % [hh, mm]
+	return "%02d:%02d" % [total_mins / 60, total_mins % 60]
 
 func get_period_label() -> String:
 	if time_progress < 0.25:
@@ -138,35 +145,34 @@ func get_period_label() -> String:
 		return "正午"
 	elif time_progress < 0.82:
 		return "午后"
-	else:
-		return "暮色"
+	return "暮色"
 
 func get_region_name(pos: Vector3) -> String:
-	if pos.z > 18.0:
+	if pos.z > 19.0:
 		return "红叶镇"
-	elif absf(pos.z - TerrainHeight.stream_center_z(pos.x)) < 6.0:
+	elif absf(pos.z - TerrainHeight.stream_center_z(pos.x)) < 6.8:
 		return "秋溪木桥"
-	elif pos.x >= 2.0:
+	elif pos.x >= 4.0:
 		return "金穗谷"
-	else:
-		return "雾松林"
+	elif Vector2(pos.x + 26.5, pos.z + 20.5).length() < 12.5:
+		return "望谷山坡"
+	return "雾松林"
 
 func get_objective_title() -> String:
 	if not got_morning_bag:
-		return "前往邮局找 熊馆长 领取早班邮袋"
+		return "前往邮局找 熊局长 领取早班邮袋"
 	if not dog_paper_delivered:
 		return "前往 金穗谷 给 柴犬阿木 送《秋日早报》"
 	if dog_hat_requested and not dog_hat_returned:
 		if not found_straw_hat:
 			return "帮忙在东木桥北岸找回 阿木的草帽"
-		else:
-			return "把草帽归还给 金穗谷 的 柴犬阿木"
+		return "把草帽归还给 金穗谷 的 柴犬阿木"
 	if not squirrel_letter_delivered:
 		return "前往 金穗谷 给 松鼠奶奶 送家书"
 	if not fox_postcard_delivered:
-		return "前往 雾松林 给 猎户阿松 送明信片"
+		return "翻越望谷山坡去 雾松林 给 猎户阿松 送明信片"
 	if not mailbox_posted:
-		return "暮色已至，回红叶镇找 熊馆长 / 红邮箱 寄出回信"
+		return "暮色已至，回红叶镇找 熊局长 / 红邮箱 寄出回信"
 	return "今日邮路已完成！自由骑行赏秋吧"
 
 func get_primary_target_pos() -> Vector3:
@@ -186,11 +192,11 @@ func get_primary_target_pos() -> Vector3:
 
 func interact_bear() -> void:
 	if not got_morning_bag:
-		dialogue_requested.emit("熊馆长", "bear", [
+		dialogue_requested.emit("熊局长", "bear", [
 			"早安呀，小黑猫！今天秋风真舒服，邮袋都给你理好啦。",
-			"一共三件要送：【金穗谷】的柴犬阿木订了《秋日早报》，松鼠奶奶等一封孙子的家书，还有【雾松林】的猎户阿松有张明信片。",
-			"听说镇口面包房的兔婶婶一早就烤好了桂花板栗，顺路可以去打个招呼哦。",
-			"不着急，骑累了就看看枫叶、按按车铃（空格键）。傍晚带着回信平安回来就好！"
+			"一共三件要送：【金穗谷】的柴犬阿木订了《秋日早报》，松鼠奶奶等一封孙子的家书，还有【雾松林】深处的猎户阿松有张明信片。",
+			"去阿松家要翻过一道【望谷山坡】，骑累了可以在山坡上歇歇看风景。",
+			"听说镇口面包房的兔婶婶一早就烤好了桂花板栗，顺路可以去打个招呼哦！傍晚带着回信平安回来就好。"
 		], func():
 			got_morning_bag = true
 			phase = Phase.DELIVERING
@@ -199,26 +205,32 @@ func interact_bear() -> void:
 			add_item("hunter_postcard", "旧友明信片", "送往雾松林 · 狐狸猎户阿松", "明信片")
 			AudioManager.play_sfx("pickup", -4.0)
 			toast_requested.emit("获得早班邮袋：报纸×1、家书×1、明信片×1")
+			emit_bubble("bear", "(^◡^)ﾉ 路上小心!", 3.2)
 			_recalc_time()
 		)
 	elif got_squirrel_reply and got_fox_reply and not mailbox_posted:
-		dialogue_requested.emit("熊馆长", "bear", [
+		dialogue_requested.emit("熊局长", "bear", [
 			"哎呀，天色都染成橘紫色啦，辛苦你跑这一大圈！",
 			"松鼠奶奶和阿松的回信都顺利带回来了吗？快放到我旁边的【红色邮箱】里寄出吧，今晚就能盖上秋日邮戳。",
 			"等寄完信，今天的邮路就圆满收工啦！邮局给你留了热红茶。"
 		], func():
 			toast_requested.emit("去邮局旁的红色邮箱按 [E] 寄出回信吧！")
+			emit_bubble("bear", "(•‿•) 辛苦啦~", 2.8)
 		)
 	elif mailbox_posted:
-		dialogue_requested.emit("熊馆长", "bear", [
+		dialogue_requested.emit("熊局长", "bear", [
 			"盖好邮戳啦！听，风里都是烤栗子和桂花的香味。",
 			"谢谢你把大家的心意都好好送到了，小黑猫。明天也一起骑车吧！"
-		], Callable())
+		], func():
+			emit_bubble("bear", "(つ˘◡˘)つ 晚安~", 3.0)
+		)
 	else:
-		dialogue_requested.emit("熊馆长", "bear", [
-			"路上小心哦！过东边的木桥往东北就是金穗谷，往西北上坡就是雾松林。",
-			"实在迷路的话，按 [M] 可以打开手绘秋日地图。"
-		], Callable())
+		dialogue_requested.emit("熊局长", "bear", [
+			"路上小心哦！过东边的木桥往东北就是金穗谷，再往西北翻过小山坡就能到雾松林。",
+			"按 [M] 可以打开手绘秋日地图，按 [T] 还可以边骑边喊话呢。"
+		], func():
+			emit_bubble("bear", "(｡•̀ᴗ-)✧ 加油!", 2.5)
+		)
 
 func interact_rabbit() -> void:
 	if not got_chestnut_cake:
@@ -231,22 +243,29 @@ func interact_rabbit() -> void:
 			add_item("chestnut_cake", "桂花烤板栗", "兔婶婶托带给金穗谷 · 松鼠奶奶", "捎带")
 			AudioManager.play_sfx("pickup", -4.0)
 			toast_requested.emit("获得：桂花烤板栗（兔婶婶的委托）")
+			emit_bubble("rabbit", "(｡･ω･｡)♡ 拜托啦~", 3.0)
 			state_changed.emit()
 		)
 	elif not gave_chestnut_cake:
 		dialogue_requested.emit("兔婶婶", "rabbit", [
 			"桂花板栗还暖乎乎的吧？松鼠奶奶住在金穗谷靠北的小屋前，可别送错啦。"
-		], Callable())
+		], func():
+			emit_bubble("rabbit", "(✿╹◡╹) 慢点骑~", 2.6)
+		)
 	else:
 		dialogue_requested.emit("兔婶婶", "rabbit", [
 			"松鼠奶奶喜欢吗？哎呀太好啦！下次我多烤一炉红豆面包，给你塞满车筐！"
-		], Callable())
+		], func():
+			emit_bubble("rabbit", "(*^▽^*) 谢谢小猫!", 2.8)
+		)
 
 func interact_dog() -> void:
 	if not got_morning_bag:
 		dialogue_requested.emit("柴犬阿木", "dog", [
-			"汪呜！小黑猫这么早出来兜风呀？今天的《秋日早报》还没到呢，先去镇里邮局找熊馆长拿邮袋吧！"
-		], Callable())
+			"汪呜！小黑猫这么早出来兜风呀？今天的《秋日早报》还没到呢，先去镇里邮局找熊局长拿邮袋吧！"
+		], func():
+			emit_bubble("dog", "U・ᴥ・U 汪~", 2.4)
+		)
 	elif not dog_paper_delivered:
 		dialogue_requested.emit("柴犬阿木", "dog", [
 			"太好了！是今天的《秋日早报》！我正等着看南瓜比赛的天气预报呢。",
@@ -258,6 +277,7 @@ func interact_dog() -> void:
 			remove_item("morning_paper")
 			AudioManager.play_sfx("deliver", -3.0)
 			toast_requested.emit("已送达：《秋日早报》！新支线：帮阿木找回草帽")
+			emit_bubble("dog", "(＞人＜;) 拜托了!", 3.6)
 			_recalc_time()
 		)
 	elif found_straw_hat and not dog_hat_returned:
@@ -272,16 +292,21 @@ func interact_dog() -> void:
 			add_item("maple_bookmark", "红枫书签", "柴犬阿木送的小纪念", "纪念")
 			AudioManager.play_sfx("deliver", -3.0)
 			toast_requested.emit("帮忙完成！获得纪念：红枫书签")
+			emit_bubble("dog", "ヽ(°▽°)ノ 太谢啦!", 3.2)
 			_recalc_time()
 		)
 	elif not dog_hat_returned:
 		dialogue_requested.emit("柴犬阿木", "dog", [
 			"草帽应该就落在【东木桥北边】那片沙滩草丛旁，金黄色的很显眼。麻烦你啦汪！"
-		], Callable())
+		], func():
+			emit_bubble("dog", "(＞人＜;) 拜托啦~", 3.2)
+		)
 	else:
 		dialogue_requested.emit("柴犬阿木", "dog", [
 			"戴回草帽感觉整个秋天都踏实啦！骑车小心坡道哦，汪！"
-		], Callable())
+		], func():
+			emit_bubble("dog", "(ᵔᴥᵔ)♪ 汪呜!", 2.5)
+		)
 
 func interact_straw_hat() -> void:
 	if found_straw_hat:
@@ -289,6 +314,7 @@ func interact_straw_hat() -> void:
 	found_straw_hat = true
 	add_item("straw_hat", "阿木的草帽", "还给金穗谷 · 柴犬阿木", "拾物")
 	AudioManager.play_sfx("pickup", -3.0)
+	emit_bubble("player", "捡到草帽啦~", 2.4)
 	if not dog_hat_requested:
 		toast_requested.emit("捡到一顶金黄草帽！好像是柴犬阿木的")
 	else:
@@ -298,8 +324,10 @@ func interact_straw_hat() -> void:
 func interact_squirrel() -> void:
 	if not got_morning_bag:
 		dialogue_requested.emit("松鼠奶奶", "squirrel", [
-			"哎呀是小黑猫呀。秋风起得真快，你今天也来帮忙送信吗？记得先去熊馆长那儿领邮袋哦。"
-		], Callable())
+			"哎呀是小黑猫呀。秋风起得真快，你今天也来帮忙送信吗？记得先去熊局长那儿领邮袋哦。"
+		], func():
+			emit_bubble("squirrel", "(´•ᴗ•`) 慢慢骑~", 2.6)
+		)
 	elif not squirrel_letter_delivered:
 		var lines := [
 			"噢——是我孙子从大城市寄来的家书！",
@@ -329,27 +357,32 @@ func interact_squirrel() -> void:
 					dialogue_requested.emit("松鼠奶奶", "squirrel", [
 						"这孩子，总是惦记着我这把老骨头……谢谢你念给我听，心里暖烘烘的。",
 						"我刚写好了【回信】，劳烦你回小镇时顺便替我寄出去好吗？",
-						"从北边的山岭小路一直向西，就能骑到【雾松林】的阿松家啦！"
+						"从北边的山岭小路一直向西，翻过【望谷山坡】就能滑到【雾松林】的阿松家啦！"
 					], func():
 						toast_requested.emit("获得：松鼠奶奶的回信（待寄出）")
+						emit_bubble("squirrel", "(´ω｀*) 真暖和♡", 3.2)
 						_recalc_time()
 					)
 			)
 		)
 	else:
 		dialogue_requested.emit("松鼠奶奶", "squirrel", [
-			"有了桂花板栗和孙子的信，今年秋天真是圆满啦。回镇路上注意天黑哦，小邮差。"
-		], Callable())
+			"有了桂花板栗和孙子的信，今年秋天真是圆满啦。翻山坡注意慢点哦，小邮差。"
+		], func():
+			emit_bubble("squirrel", "(˘ᴗ˘)♡ 谢谢小猫", 2.8)
+		)
 
 func interact_fox() -> void:
 	if not got_morning_bag:
 		dialogue_requested.emit("猎户阿松", "fox", [
-			"雾松林早上露水重，慢点骑呀小黑猫。要送信的话，记得先去邮局找老周拿邮袋。"
-		], Callable())
+			"雾松林山坡有点陡，慢点骑呀小黑猫。要送信的话，记得先去邮局找熊局长拿邮袋。"
+		], func():
+			emit_bubble("fox", "(˘‿˘) 慢点骑", 2.4)
+		)
 	elif not fox_postcard_delivered:
 		dialogue_requested.emit("猎户阿松", "fox", [
-			"咦，竟然有我的明信片？我都快忘了上一回收到信是什么时候了。",
-			"来，帮我念念看，是哪位老朋友还记得雾松林的这间木屋。"
+			"咦，竟然翻过山坡送来一张明信片？我都快忘了上一回收到信是什么时候了。",
+			"来，帮我念念看，是哪位老朋友还记得深林里的这间木屋。"
 		], func():
 			fox_postcard_delivered = true
 			deliveries_done += 1
@@ -358,7 +391,7 @@ func interact_fox() -> void:
 			letter_requested.emit(
 				"海边寄来的明信片",
 				"落款：曾经的邮差 · 阿白",
-				"阿松老兄：\n　　我在北边的灯塔小镇找到新差事啦，每天听海浪声醒来。可不知怎的，一到十月还是会想起雾松林木屋前的那盏暖灯。\n　　你总说一个人守着林子不孤单，其实每年等枫叶红的时候，我也一直在数着日子寄明信片给你。\n　　替我问红叶镇的老周好。",
+				"阿松老兄：\n　　我在北边的灯塔小镇找到新差事啦，每天听海浪声醒来。可不知怎的，一到十月还是会想起雾松林木屋前的那盏暖灯。\n　　你总说一个人守着林子不孤单，其实每年等枫叶红的时候，我也一直在数着日子寄明信片给你。\n　　替我问红叶镇的熊局长好。",
 				"邮",
 				func():
 					letters_read += 1
@@ -367,18 +400,21 @@ func interact_fox() -> void:
 					AudioManager.play_sfx("deliver", -3.0)
 					dialogue_requested.emit("猎户阿松", "fox", [
 						"哈哈……阿白那家伙，字还是跟当年一样歪歪扭扭。",
-						"这封【回信】连着一颗挑好的松果，拜托你带回镇里的邮箱寄出吧。天快暗了，顺着西边的林荫道下坡就能回到红叶镇。",
-						"谢谢你跑这一趟，小黑猫。有邮差在，山谷就一点也不寂寞。"
+						"这封【回信】连着一颗挑好的松果，拜托你带回镇里的邮箱寄出吧。天快暗了，顺着西边的林荫道翻过山坡下坡就能回到红叶镇。",
+						"谢谢你跑这么远，小黑猫。有邮差在，山谷就一点也不寂寞。"
 					], func():
 						toast_requested.emit("获得：阿松的回信！暮色已至，快回小镇寄信吧")
+						emit_bubble("fox", "(￣︶￣) 谢了小猫", 3.4)
 						_recalc_time()
 					)
 			)
 		)
 	else:
 		dialogue_requested.emit("猎户阿松", "fox", [
-			"灯光我点亮啦。顺着西边的路下坡回红叶镇很近，路上记得看看晚霞哦。"
-		], Callable())
+			"灯光我点亮啦。顺着西边的路翻过小坡下山很近，路上记得看看晚霞哦。"
+		], func():
+			emit_bubble("fox", "(˘‿˘)♪ 一路顺风", 2.6)
+		)
 
 func interact_mailbox() -> void:
 	if got_squirrel_reply and got_fox_reply and not mailbox_posted:

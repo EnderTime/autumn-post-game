@@ -183,6 +183,42 @@ def add_cone(name, r1, r2, depth, loc=(0, 0, 0), rot=(0, 0, 0), mat=None, col=No
     return obj
 
 
+def add_half_disc_lower(name, radius, thickness=0.045, loc=(0, 0, 0), mat=None, col=None, segs=12):
+    """Flat-topped lower half-circle disc facing Blender +Y (lazy/relaxed eye shape)."""
+    mesh = bpy.data.meshes.new(name)
+    bm = bmesh.new()
+    hy = thickness * 0.5
+    front_verts = []
+    back_verts = []
+    # Trace semicircle from angle pi (left) -> 3pi/2 (bottom) -> 2pi (right)
+    for i in range(segs + 1):
+        ang = math.pi + (math.pi * i / segs)
+        x = math.cos(ang) * radius
+        z = math.sin(ang) * radius
+        front_verts.append(bm.verts.new((x, hy, z)))
+        back_verts.append(bm.verts.new((x, -hy, z)))
+    bm.faces.new(front_verts)
+    bm.faces.new(list(reversed(back_verts)))
+    n = len(front_verts)
+    for i in range(n):
+        ni = (i + 1) % n
+        bm.faces.new((front_verts[i], back_verts[i], back_verts[ni], front_verts[ni]))
+    bm.normal_update()
+    bm.to_mesh(mesh)
+    bm.free()
+    obj = bpy.data.objects.new(name, mesh)
+    obj.location = loc
+    if col:
+        col.objects.link(obj)
+    else:
+        bpy.context.scene.collection.objects.link(obj)
+    apply_box_uv(obj, 1.0)
+    set_smooth(obj, False)
+    if mat:
+        obj.data.materials.append(mat)
+    return obj
+
+
 def add_torus(name, major_r, minor_r, loc=(0, 0, 0), rot=(0, 0, 0), mat=None, col=None, major_seg=18, minor_seg=8):
     mesh = bpy.data.meshes.new(name)
     bm = bmesh.new()
