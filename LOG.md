@@ -96,3 +96,8 @@
 - `bubble_layer.gd` 新增近距 NPC/物品/单车气泡屏幕点击触发；底部提示改为可点击按钮，并随 PC/移动端自动切换文案；`game_ui.gd` 在暂停页底部加入分平台操作说明，同时为地图/邮袋/信件补全触控关闭按钮。
 - `world_builder.gd` 新增自动道路清障检查（`_audit_road_clearance`），修复西桥路灯、松鼠奶奶门口路灯、望谷山坡挡路树、紧贴双树与浮空长椅（长椅按坡面法线与最低脚高度贴地），并调远镇口路牌与雾松林路灯后达成 `ROAD_CLEARANCE_AUDIT: 0 blockers (201 trees checked)`！
 - NPC 对话时自动平滑转向主角；最终截图确认下车停放 `◈` 标志、PC/移动端提示隔离与加速扩散圆圈全部干净准确，清理 `tmp/` 并提交 git。
+
+### 20:06 | 渲染游戏导出图标并写入项目配置
+- 编写 `blender/render_game_icon.py`，基于实际黑猫邮差模型（下半圆慵懒眼、邮差帽、红金围巾、装满信件的编织车筐）与暖色圆形光晕 + 秋日红枫银杏背景，渲染 `assets/icon.png`（512×512）、`assets/icon_180.png` 与 `assets/icon_144.png`。
+- 审阅初稿后将背景叶簇后移并调整构图，让暖奶油光晕完整环绕黑猫轮廓，小尺寸下也辨识度极高。
+- 将图标接入 `project.godot`（`config/icon`）与 `export_presets.cfg`（Web/PWA `144/180/512` 图标与秋日背景色），并登记至 `RESOURCES.md`。

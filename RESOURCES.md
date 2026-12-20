@@ -31,6 +31,7 @@
 | `leaf_pine.png` | 64×64 | 雾松林松针 |
 | `rock_mossy.png` | 64×64 | 带苔藓的溪边/山林低模岩石 |
 | `scarf_red.png` | 32×32 | 黑猫邮差针织红金条纹围巾 |
+| `assets/icon.png` / `icon_180.png` / `icon_144.png` | 512 / 180 / 144 | 游戏应用与 Web/PWA 导出图标（由 `blender/render_game_icon.py` 渲染，自制） |
 
 ### 1.2 3D 低模资产（Blender 5.3 建模并导出，`assets/models/`）
 

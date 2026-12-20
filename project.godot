@@ -13,6 +13,7 @@ config_version=5
 config/name="秋风邮路"
 config/description="温馨秋日骑行送货 3D Demo — 手绘像素风 Low-Poly"
 run/main_scene="res://scenes/main.tscn"
+config/icon="res://assets/icon.png"
 config/features=PackedStringArray("4.8", "Forward Plus")
 
 [autoload]
